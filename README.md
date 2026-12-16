@@ -1,5 +1,8 @@
 # Health Regulation Change Tracker (hrct)
 
+[![CI](https://github.com/GabrielProgjAV/health-regulation-change-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielProgjAV/health-regulation-change-tracker/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Tracks the **explicit changes** (repeals, amendments, substitutions, additions) that Colombian
 health regulations make to each other, for a small corpus (12-15 resolutions) on **RIPS** and
 **electronic health invoicing**, with the exact evidence for every change: source act, article,
@@ -114,6 +117,11 @@ docs/adr/          architecture decision records
 docs/annotation-guide.md
 ```
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Project context for AI agents: [CLAUDE.md](CLAUDE.md).
+
 ## License
 
-TODO: choose a license.
+[MIT](LICENSE) for the code. The regulations themselves are public Colombian legal texts and are
+not redistributed in this repository.

@@ -41,8 +41,7 @@ from hrct.validate_capture import DEFAULT_MIN_LENGTH_RATIO, validate_capture
 
 log = logging.getLogger(__name__)
 
-# TODO(gabriel): replace with the public repository URL once it exists.
-PROJECT_URL = "https://github.com/TODO/health-regulation-change-tracker"
+PROJECT_URL = "https://github.com/GabrielProgjAV/health-regulation-change-tracker"
 DEFAULT_USER_AGENT = (
     f"hrct/{__version__} (Health Regulation Change Tracker; research portfolio project; "
     f"+{PROJECT_URL})"
