@@ -1,0 +1,26 @@
+name: Bug
+description: Something does not work as expected
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What was expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Command, input file (synthetic if possible), act id. Do not paste full real pages.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: Commit / version

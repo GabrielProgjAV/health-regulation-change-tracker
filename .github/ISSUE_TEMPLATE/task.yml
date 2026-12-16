@@ -1,0 +1,21 @@
+name: Task / research
+description: Chore, investigation or decision to make
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Tasks
+      value: |
+        - [ ]
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected outcome / decision
+    validations:
+      required: true
