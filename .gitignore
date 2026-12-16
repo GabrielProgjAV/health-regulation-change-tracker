@@ -1,0 +1,25 @@
+# Python / tooling
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Secrets (the API key will live here later, never in git)
+.env
+
+# Downloaded or derived legal texts: never committed.
+data/raw/*
+!data/raw/.gitkeep
+data/cache/*
+!data/cache/.gitkeep
+data/blocks/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
