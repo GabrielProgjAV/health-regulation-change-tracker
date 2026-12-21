@@ -1,7 +1,8 @@
 # Project context — Health Regulation Change Tracker (hrct)
 
 Single source of truth for what this project is, its design principles, scope and stack.
-Agent rules and the Git workflow live in [CLAUDE.md](CLAUDE.md).
+Agent rules and the Git workflow live in [CLAUDE.md](CLAUDE.md); the code map in
+[docs/CODEMAP.md](docs/CODEMAP.md).
 
 ## What it is
 
@@ -72,7 +73,7 @@ uv run hrct fetch              # dry run by default; --execute to download
 uv run hrct parse --html tests/fixtures/act_basic.html --act-id co-minsalud-res-9001-2099 --show 8
 ```
 
-Layout: `src/hrct/` (code), `tests/` (+ synthetic
+Layout: `src/hrct/` (code, see [docs/CODEMAP.md](docs/CODEMAP.md)), `tests/` (+ synthetic
 fixtures), `corpus.yaml`, `data/manifest.jsonl`, `docs/adr/`, `docs/annotation-guide.md`.
 
 ## Current state and open TODOs

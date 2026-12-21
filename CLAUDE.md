@@ -3,6 +3,12 @@
 What the project is, its design principles, scope, stack, commands and current state:
 **[PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)** (source of truth; read it before working).
 
+## How to find code
+
+- **Read [docs/CODEMAP.md](docs/CODEMAP.md) first**, then open only the files you need.
+- Every PR that adds, removes or changes a public function or class updates `docs/CODEMAP.md`
+  in the same PR.
+
 ## Rules for agents
 
 - **No requests to real sites without Gabriel's explicit confirmation.** Tests never use the network.
