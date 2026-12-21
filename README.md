@@ -119,7 +119,8 @@ docs/annotation-guide.md
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Project context for AI agents: [CLAUDE.md](CLAUDE.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Project context: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md);
+code map: [docs/CODEMAP.md](docs/CODEMAP.md); rules for AI agents: [CLAUDE.md](CLAUDE.md).
 
 ## License
 
