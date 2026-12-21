@@ -1,0 +1,33 @@
+# Corpus of Colombian health regulations tracked by hrct.
+#
+# Each entry is a LegalAct (see src/hrct/models.py):
+#   id            canonical id: co-<issuer>-<type>-<number without leading zeros>-<year>
+#   act_type      RESOLUCION | DECRETO | LEY | CIRCULAR
+#   number        act number as written, digits only (no leading zeros)
+#   year          year of issue
+#   issuer        issuing entity
+#   source_url    page we capture (normograma)
+#   url_to_verify true until the URL has been opened and checked by hand.
+#                 `hrct fetch --execute` skips these unless --allow-unverified is given.
+
+acts:
+  - id: co-minsalud-res-2275-2023
+    act_type: RESOLUCION
+    number: "2275"
+    year: 2023
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2275_2023.htm
+    url_to_verify: true
+
+  - id: co-minsalud-res-948-2026
+    act_type: RESOLUCION
+    number: "948"  # the normograma URL zero-pads it as 0948
+    year: 2026
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0948_2026.htm
+    url_to_verify: true
+
+  # TODO(gabriel): add the remaining 10-13 acts of the corpus here, one entry per act,
+  # each with url_to_verify: true until its URL has been checked by hand.
+  # Acts that are only *targets* of a change (e.g. repealed acts outside this list)
+  # do not need an entry: events pointing to them are marked target_in_corpus: false.

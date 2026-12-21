@@ -1,0 +1,176 @@
+"""Command line interface: ``hrct fetch`` and ``hrct parse``."""
+
+import hashlib
+import logging
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from hrct.corpus import load_corpus
+from hrct.fetch import DiskCache, FetchConfig, Fetcher, FetchOutcome
+from hrct.manifest import last_valid_capture
+from hrct.models import Capture, LegalAct
+from hrct.parse import ParseResult, parse_html
+
+app = typer.Typer(
+    add_completion=False,
+    no_args_is_help=True,
+    help="Health Regulation Change Tracker: capture and parse a small corpus of "
+    "Colombian health regulations. Tracks explicit changes; never rules on validity.",
+)
+
+CorpusOpt = Annotated[Path, typer.Option("--corpus", help="Corpus YAML file.")]
+DataDirOpt = Annotated[Path, typer.Option("--data-dir", help="Data directory.")]
+OnlyOpt = Annotated[
+    list[str] | None, typer.Option("--only", help="Only these act ids (repeatable).")
+]
+VerboseOpt = Annotated[bool, typer.Option("--verbose", "-v", help="Show debug logs.")]
+
+_PROBLEM_OUTCOMES = {FetchOutcome.FAILED, FetchOutcome.SKIPPED_ROBOTS_UNREADABLE}
+
+
+def _setup_logging(verbose: bool) -> None:
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(levelname)s %(name)s: %(message)s",
+    )
+
+
+def _select(acts: list[LegalAct], only: list[str] | None) -> list[LegalAct]:
+    if not only:
+        return acts
+    known = {act.id for act in acts}
+    unknown = sorted(set(only) - known)
+    if unknown:
+        raise typer.BadParameter(f"not in corpus: {', '.join(unknown)}", param_hint="--only")
+    return [act for act in acts if act.id in only]
+
+
+@app.command()
+def fetch(
+    corpus: CorpusOpt = Path("corpus.yaml"),
+    data_dir: DataDirOpt = Path("data"),
+    execute: Annotated[
+        bool,
+        typer.Option(
+            "--execute/--dry-run",
+            help="--dry-run (default) only shows what would be downloaded. "
+            "--execute really downloads.",
+        ),
+    ] = False,
+    refresh: Annotated[
+        bool, typer.Option("--refresh", help="Download again even if the URL is cached.")
+    ] = False,
+    allow_unverified: Annotated[
+        bool,
+        typer.Option("--allow-unverified", help="Also fetch acts marked url_to_verify: true."),
+    ] = False,
+    only: OnlyOpt = None,
+    min_interval: Annotated[
+        float, typer.Option("--min-interval", min=1.0, help="Minimum seconds between requests.")
+    ] = 5.0,
+    verbose: VerboseOpt = False,
+) -> None:
+    """Capture the corpus pages (polite, cache-first, dry run by default)."""
+    _setup_logging(verbose)
+    acts = _select(load_corpus(corpus), only)
+    config = FetchConfig(data_dir=data_dir, min_interval_s=min_interval)
+
+    if execute:
+        typer.echo(f"EXECUTE: downloading up to {len(acts)} act(s), 1 request / {min_interval:g}s")
+    else:
+        typer.echo("DRY RUN: nothing will be downloaded (pass --execute to download)")
+
+    with Fetcher(config) as fetcher:
+        results = fetcher.run(
+            acts, execute=execute, refresh=refresh, allow_unverified=allow_unverified
+        )
+
+    for result in results:
+        typer.echo(f"{result.outcome:<26} {result.act_id:<28} {result.url}")
+        if result.message:
+            typer.echo(f"{'':<26} -> {result.message}")
+
+    if any(r.outcome in _PROBLEM_OUTCOMES for r in results):
+        raise typer.Exit(code=1)
+
+
+@app.command("parse")
+def parse_cmd(
+    corpus: CorpusOpt = Path("corpus.yaml"),
+    data_dir: DataDirOpt = Path("data"),
+    only: OnlyOpt = None,
+    html: Annotated[
+        Path | None,
+        typer.Option("--html", help="Parse a local HTML file instead (needs --act-id)."),
+    ] = None,
+    act_id: Annotated[str | None, typer.Option("--act-id", help="Act id for --html.")] = None,
+    show: Annotated[int, typer.Option("--show", help="Print the first N blocks.")] = 0,
+    verbose: VerboseOpt = False,
+) -> None:
+    """Parse the last VALID capture of each act into blocks (data/blocks/<act_id>.jsonl)."""
+    _setup_logging(verbose)
+
+    if html is not None:
+        if not act_id:
+            raise typer.BadParameter("--html needs --act-id", param_hint="--act-id")
+        result = parse_html(html.read_bytes(), act_id)
+        _print_summary(result, show)
+        return
+
+    out_dir = data_dir / "blocks"
+    manifest_path = FetchConfig(data_dir=data_dir).manifest_path
+    missing = 0
+    for act in _select(load_corpus(corpus), only):
+        capture = last_valid_capture(manifest_path, act.id)
+        body = _load_capture_body(data_dir, capture) if capture else None
+        if body is None:
+            typer.echo(f"{act.id}: no valid capture available; run `hrct fetch --execute` first")
+            missing += 1
+            continue
+        result = parse_html(body, act.id)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_path = out_dir / f"{act.id}.jsonl"
+        out_path.write_text(
+            "".join(block.model_dump_json() + "\n" for block in result.blocks),
+            encoding="utf-8",
+            newline="\n",
+        )
+        _print_summary(result, show)
+        typer.echo(f"  -> {out_path}")
+
+    if missing:
+        raise typer.Exit(code=1)
+
+
+def _load_capture_body(data_dir: Path, capture: Capture) -> bytes | None:
+    """Raw archived body of a capture, falling back to the cache if the hash matches."""
+    if capture.raw_path:
+        raw = data_dir / capture.raw_path
+        if raw.is_file():
+            return raw.read_bytes()
+    cache = DiskCache(FetchConfig(data_dir=data_dir).cache_dir)
+    if cache.has(capture.url):
+        body = cache.read(capture.url)
+        if hashlib.sha256(body).hexdigest() == capture.content_sha256:
+            return body
+    return None
+
+
+def _print_summary(result: ParseResult, show: int) -> None:
+    typer.echo(
+        f"{result.act_id}: title={result.title!r} articles={result.article_count} "
+        f"body_blocks={len(result.body_blocks)} note_blocks={len(result.note_blocks)}"
+    )
+    for warning in result.warnings:
+        typer.echo(f"  WARNING: {warning}")
+    for block in result.blocks[:show]:
+        text = block.text_normalized
+        typer.echo(
+            f"  [{block.kind}] {block.block_id}: {text[:100]}{'...' if len(text) > 100 else ''}"
+        )
+
+
+if __name__ == "__main__":
+    app()
