@@ -106,9 +106,11 @@ last VALID body, manifest and raw archive.
 - `RateLimiter` — `.wait()` ensures a minimum interval between requests.
 - `DiskCache` — last VALID body per URL keyed by sha256(url): `key`, `body_path`, `meta_path`,
   `has`, `read`, `write`.
-- `RobotsVerdict` — enum `ALLOWED | DISALLOWED | UNREADABLE`.
+- `RobotsVerdict` — enum `ALLOWED | DISALLOWED | UNREADABLE`. Policy (ADR 0003): 200 → robots
+  rules; 4xx except 429 → `ALLOWED`; 429, 5xx, 3xx, network error or HTML → `UNREADABLE`.
 - `Fetcher` — `run(acts, execute=False, ...)`, `plan(act, ...)` (no network),
-  `fetch_act(act, ...)`, `robots_verdict(url)`, `close()`; usable as a context manager.
+  `fetch_act(act, ...)`, `robots_verdict(url)` → `(RobotsVerdict, detail)` (robots.txt read once per
+  host), `close()`; usable as a context manager.
 
 Depends on: `hrct.__version__`, `manifest`, `models`, `validate_capture`.
 Tests: `tests/test_fetch.py` (`RateLimiter` and `DiskCache` through `Fetcher`).
