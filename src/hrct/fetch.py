@@ -3,9 +3,12 @@
 Guarantees:
 
 - Dry run by default: ``Fetcher.run(..., execute=False)`` makes no network request.
-- robots.txt is read before any page of a host. If it cannot be read (network
-  error, non-200 status, HTML instead of a robots file) that is NOT taken as
-  permission: the act is skipped and a human has to decide.
+- robots.txt is read before any page of a host (policy: docs/adr/0003):
+  - 200 with a robots file: its rules apply.
+  - 4xx except 429 (404, 401, 403, 410...): "unavailable", treated as allow-all,
+    as in RFC 9309.
+  - 429, 5xx, 3xx, network error, or HTML instead of a robots file: NOT taken as
+    permission; the act is skipped and a human has to decide.
 - One request every ``min_interval_s`` seconds (default 5), raised to the
   robots.txt Crawl-delay if that is larger.
 - 429 / 5xx / transport errors: a few retries with exponential backoff, honouring
@@ -165,6 +168,7 @@ class _RobotsFile:
     parser: RobotFileParser | None
     detail: str = ""
     crawl_delay: float | None = None
+    allow_all: bool = False  # robots.txt "unavailable" (4xx except 429), RFC 9309
 
 
 @dataclass
@@ -301,6 +305,8 @@ class Fetcher:
         if origin not in self._robots:
             self._robots[origin] = self._read_robots(origin)
         robots = self._robots[origin]
+        if robots.allow_all:
+            return RobotsVerdict.ALLOWED, robots.detail
         if robots.parser is None:
             return RobotsVerdict.UNREADABLE, robots.detail
         if robots.crawl_delay and robots.crawl_delay > self.limiter.min_interval_s:
@@ -326,8 +332,13 @@ class Fetcher:
             response = self.client.get(robots_url)
         except httpx.HTTPError as exc:
             return _RobotsFile(None, f"{robots_url}: {type(exc).__name__}: {exc}")
-        if response.status_code != 200:
-            return _RobotsFile(None, f"{robots_url} returned HTTP {response.status_code}")
+        status = response.status_code
+        if 400 <= status < 500 and status != 429:
+            detail = f"{robots_url} returned HTTP {status}; treated as allow-all (RFC 9309)"
+            log.info(detail)
+            return _RobotsFile(None, detail, allow_all=True)
+        if status != 200:
+            return _RobotsFile(None, f"{robots_url} returned HTTP {status}")
         text = response.text
         if _looks_like_html(text):
             return _RobotsFile(None, f"{robots_url} returned an HTML page, not a robots file")
