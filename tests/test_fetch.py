@@ -6,7 +6,7 @@ import httpx
 import pytest
 import respx
 
-from hrct.fetch import DiskCache, FetchConfig, Fetcher, FetchOutcome
+from hrct.fetch import DiskCache, FetchConfig, Fetcher, FetchOutcome, RobotsVerdict
 from hrct.manifest import read_captures
 from hrct.models import CaptureStatus
 from tests.conftest import FIXTURE_URL, load_fixture
@@ -198,15 +198,33 @@ def test_robots_disallow_prevents_download(mock, make_fetcher, fixture_act, tmp_
     assert not (tmp_path / "manifest.jsonl").exists()
 
 
+@pytest.mark.parametrize("status", [404, 410, 401, 403, 400])
+def test_robots_4xx_is_treated_as_allow_all(mock, make_fetcher, fixture_act, status, tmp_path):
+    robots = mock.get("/robots.txt").respond(status)
+    page = mock.get(PAGE_PATH).respond(200, content=PAGE)
+    fetcher = make_fetcher()
+
+    results = fetcher.run([fixture_act], execute=True)
+
+    assert results[0].outcome is FetchOutcome.DOWNLOADED
+    assert page.call_count == 1
+    assert fetcher.robots_verdict(FIXTURE_URL)[0] is RobotsVerdict.ALLOWED
+    assert "RFC 9309" in fetcher.robots_verdict(FIXTURE_URL)[1]
+    assert robots.call_count == 1  # robots.txt is read once per host
+
+
 @pytest.mark.parametrize(
     "robots_response",
     [
-        httpx.Response(404),
+        httpx.Response(429),
         httpx.Response(500),
+        httpx.Response(503),
+        httpx.Response(301, headers={"Location": "https://elsewhere.example.test/robots.txt"}),
         httpx.Response(200, text="<!DOCTYPE html><html><body>Inicio</body></html>"),
         httpx.ConnectError("boom"),
+        httpx.ConnectTimeout("slow"),
     ],
-    ids=["404", "500", "html-instead-of-robots", "connect-error"],
+    ids=["429", "500", "503", "redirect", "html-instead-of-robots", "connect-error", "timeout"],
 )
 def test_unreadable_robots_is_not_permission(mock, make_fetcher, fixture_act, robots_response):
     mock.get("/robots.txt").mock(side_effect=[robots_response])
