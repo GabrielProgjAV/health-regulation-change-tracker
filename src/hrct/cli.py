@@ -9,9 +9,16 @@ import typer
 
 from hrct.corpus import load_corpus
 from hrct.fetch import DiskCache, FetchConfig, Fetcher, FetchOutcome
-from hrct.manifest import last_valid_capture
-from hrct.models import Capture, LegalAct
+from hrct.manifest import valid_captures
+from hrct.models import (
+    CHANGE_LABEL_DISPLAY_ES,
+    Capture,
+    CaptureStatus,
+    ChangeLabel,
+    LegalAct,
+)
 from hrct.parse import ParseResult, parse_html
+from hrct.validate_capture import CaptureCheck, validate_capture
 
 app = typer.Typer(
     add_completion=False,
@@ -109,7 +116,12 @@ def parse_cmd(
     show: Annotated[int, typer.Option("--show", help="Print the first N blocks.")] = 0,
     verbose: VerboseOpt = False,
 ) -> None:
-    """Parse the last VALID capture of each act into blocks (data/blocks/<act_id>.jsonl)."""
+    """Parse the last VALID capture of each act into blocks (data/blocks/<act_id>.jsonl).
+
+    Every capture is validated again with the current rules; the status stored in the
+    manifest is not trusted. An act without a usable capture gets no blocks, so no change
+    can be extracted from it (ADR 0004).
+    """
     _setup_logging(verbose)
 
     if html is not None:
@@ -123,25 +135,64 @@ def parse_cmd(
     manifest_path = FetchConfig(data_dir=data_dir).manifest_path
     missing = 0
     for act in _select(load_corpus(corpus), only):
-        capture = last_valid_capture(manifest_path, act.id)
-        body = _load_capture_body(data_dir, capture) if capture else None
+        out_path = out_dir / f"{act.id}.jsonl"
+        body, check = _usable_body(data_dir, valid_captures(manifest_path, act.id), act)
         if body is None:
-            typer.echo(f"{act.id}: no valid capture available; run `hrct fetch --execute` first")
+            if check is None:
+                typer.echo(
+                    f"{act.id}: no valid capture available; run `hrct fetch --execute` first"
+                )
+            else:
+                label = ChangeLabel.INSUFFICIENT_COVERAGE
+                typer.echo(f"{act.id}: {label} ({CHANGE_LABEL_DISPLAY_ES[label]})")
+                typer.echo(f"  capture is {check.status} under the current rules; not parsed")
+                for reason in check.reasons:
+                    typer.echo(f"  - {reason}")
+                _print_check_warnings(check)
+            out_path.unlink(missing_ok=True)  # blocks of an older run must not be used
             missing += 1
             continue
         result = parse_html(body, act.id)
         out_dir.mkdir(parents=True, exist_ok=True)
-        out_path = out_dir / f"{act.id}.jsonl"
         out_path.write_text(
             "".join(block.model_dump_json() + "\n" for block in result.blocks),
             encoding="utf-8",
             newline="\n",
         )
         _print_summary(result, show)
+        _print_check_warnings(check)
         typer.echo(f"  -> {out_path}")
 
     if missing:
         raise typer.Exit(code=1)
+
+
+def _usable_body(
+    data_dir: Path, captures: list[Capture], act: LegalAct
+) -> tuple[bytes | None, CaptureCheck | None]:
+    """Body of the newest capture that is still VALID under the current rules, and its check.
+
+    Without one: (None, check of the newest capture), or (None, None) if there is no file.
+    """
+    newest: CaptureCheck | None = None
+    for capture in reversed(captures):
+        body = _load_capture_body(data_dir, capture)
+        if body is None:
+            continue
+        check = validate_capture(body, capture.http_status, act=act)
+        if check.status is CaptureStatus.VALID:
+            if newest is not None:
+                typer.echo(
+                    f"{act.id}: newer capture is {newest.status}; using {capture.captured_at}"
+                )
+            return body, check
+        newest = newest or check
+    return None, newest
+
+
+def _print_check_warnings(check: CaptureCheck) -> None:
+    for warning in check.warnings:
+        typer.echo(f"  WARNING: {warning}")
 
 
 def _load_capture_body(data_dir: Path, capture: Capture) -> bytes | None:
