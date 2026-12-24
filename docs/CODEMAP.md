@@ -34,7 +34,7 @@ Pydantic v2 domain models and enums; validation rules for acts, captures, blocks
 - `LegalAct` — an act of the corpus; checks that `id` matches type/number/year; `.short_id`.
 - `CaptureStatus` — enum `VALID | INVALID | INCOMPLETE`.
 - `Capture` — one download attempt (manifest line); non-VALID requires reasons, VALID requires
-  HTTP 200 + hash, timestamp must be timezone-aware.
+  HTTP 200 + hash, timestamp must be timezone-aware; `warnings` are allowed with any status.
 - `UnitRef` — unit path article/paragraph/numeral/literal, or `section` for text outside articles
   (`chapter-1`, `closing`, `annex-1`); `.path()` → `"art-3/num-2"`, `.is_empty()`.
 - `BlockKind` — enum `BODY | EDITORIAL_NOTE | NEEDS_REVIEW` (ADR 0002).
@@ -80,7 +80,8 @@ that cites one of its own articles beyond the last one on the page.
 - `ERROR_HEADING_MARKERS` — error/block wording looked for in `<title>`, `<h1>`, `<h2>`.
 - `BLOCK_PAGE_MARKERS` — bot-challenge fragments looked for in the raw HTML.
 - `OWN_CITATION_RE` — "artículo N de la presente resolución" (citations of the same act only).
-- `CaptureCheck` — result: `status`, `reasons`, `title`, `article_count`, `body_text_length`.
+- `CaptureCheck` — result: `status`, `reasons`, `title`, `article_count`, `body_text_length`,
+  `warnings` (e.g. no article deals with the act's own entry into force; status unchanged).
 - `validate_capture(body, http_status, *, act=None, previous_body_text_length=None,
   min_length_ratio=..., parse_config=...)` — apply all rules and return a `CaptureCheck`.
 
@@ -90,6 +91,7 @@ Depends on: `models`, `normalize`, `parse`. Tests: `tests/test_validate_capture.
 Append-only log of captures in `data/manifest.jsonl` (one `Capture` per line).
 - `append_capture(path, capture)` — append one capture as a JSON line.
 - `read_captures(path)` — all captures in file order (empty list if the file is missing).
+- `valid_captures(path, act_id)` — captures recorded as VALID, oldest first (re-validate before use).
 - `last_valid_capture(path, act_id)` — the most recent VALID capture of an act, or `None`.
 
 Depends on: `models`. Tests: indirectly in `tests/test_fetch.py`.
@@ -129,12 +131,14 @@ Typer CLI, entry point `hrct`.
 - `app` — the Typer application.
 - `fetch` command (`fetch(...)`) — capture the corpus; dry run unless `--execute`; options
   `--refresh`, `--allow-unverified`, `--only`, `--min-interval`, `--data-dir`, `--corpus`.
-- `parse` command (`parse_cmd(...)`) — parse the last VALID capture of each act into
+- `parse` command (`parse_cmd(...)`) — re-validate (ADR 0004) and parse the newest capture still VALID
+  of each act; otherwise "cobertura insuficiente" and no blocks. Output in
   `data/blocks/<act_id>.jsonl`, or a local file with `--html` + `--act-id` (`--show N`).
 
-Depends on: `corpus`, `fetch`, `manifest`, `models`, `parse`. Tests: none yet.
+Depends on: `corpus`, `fetch`, `manifest`, `models`, `parse`, `validate_capture`.
+Tests: `tests/test_cli.py` (`parse` command only).
 
 ---
 
-Test coverage gaps (today): `corpus.py` and `cli.py` have no direct tests; `manifest.py` is only
-tested through the fetcher.
+Test coverage gaps (today): `corpus.py` and the `fetch` command have no direct tests;
+`manifest.py` is only tested through the fetcher and `hrct parse`.
