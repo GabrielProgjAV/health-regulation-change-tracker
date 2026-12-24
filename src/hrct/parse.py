@@ -1,29 +1,24 @@
-"""HTML -> list of Blocks, keeping the normative body apart from editorial notes.
+"""HTML -> blocks: BODY, EDITORIAL_NOTE and NEEDS_REVIEW.
 
-===============================================================================
-TODO(real-html): THIS PARSER IS WRITTEN AGAINST SYNTHETIC FIXTURES ONLY
-(tests/fixtures/*.html). The real structure of the Supersalud normograma pages is
-NOT known yet. Before trusting any output, inspect 5-8 real pages and confirm:
+Based on the structure of the 2 real normogram pages inspected on 2026-12-24 (issue #3):
 
-  1. Title: where the act title lives (an <h1>? a table cell? only <title>?).
-     -> ParseConfig.title_selectors
-  2. Container: which element wraps the normative text, so menus, headers and
-     footers stay out. -> ParseConfig.container_selectors
-  3. Article headings: plain text "ARTÍCULO 23.", <a name="23"> anchors, ids, bold
-     tags...; whether spelled-out ordinals ("ARTÍCULO PRIMERO") or
-     "ARTÍCULO TRANSITORIO" occur. -> ARTICLE_RE
-  4. Editorial notes: CSS class? wrapper <div>? angle brackets "<...>" in plain
-     text? a "Notas de Vigencia" heading? -> ParseConfig.note_selectors.
-     Notes that are NOT marked up (plain text) are currently NOT detected and
-     would leak into BODY: this is the most important thing to check.
-  5. Quoted text of other acts ("..., el cual quedará así: ARTÍCULO 5. ..."):
-     quoted headings must not be taken as this act's articles. Today a repeated
-     heading only produces a warning and a "-dupN" unit.
-  6. Annexes (anexos técnicos): same page, linked PDFs, tables?
-  7. Closing formulas ("PUBLÍQUESE Y CÚMPLASE", signatures) currently stick to
-     the last article.
-  8. Page encoding (meta charset) and whether every page ends with </html>.
-===============================================================================
+- The act is inside ``div.panel-documento``; menus and footer are outside.
+- Every article, chapter and annex heading carries ``<a class="bookmarkaj" name="...">``.
+  On pages with these anchors they decide the unit, and are compared with the heading text.
+- Editorial notes are plain text between ``<`` and ``>``, inside the same paragraph as the
+  body. Bold is not a reliable sign, and some notes are never closed.
+- "Notas de Vigencia", "Legislación Anterior" and "Concordancias" boxes are empty in the
+  HTML (JavaScript fills them), so their content is not available here.
+
+TODO(real-html), not seen in those 2 pages:
+
+- Quoted articles of other acts ("quedará así: ARTÍCULO 5. ..."). On a page with anchors, a
+  heading without its anchor does not open a unit: it is reported as a mismatch.
+- Spelled-out headings ("ARTÍCULO PRIMERO"): reported as a mismatch as well.
+- Long acts split over several pages.
+- Text of an article as amended by another act is not told apart from the original text.
+- Unnumbered paragraphs after a list stay in the last numeral/literal: the HTML does not
+  say whether they belong to it.
 """
 
 import re
@@ -42,7 +37,7 @@ from bs4 import (
     Tag,
 )
 
-from hrct.models import Block, BlockKind, UnitRef, short_act_id
+from hrct.models import BLOCK_ID_PREFIX, Block, BlockKind, UnitRef, short_act_id
 from hrct.normalize import normalize_text
 
 BLOCK_TAGS = frozenset(
@@ -57,11 +52,13 @@ _NON_TEXT = (Comment, Declaration, Doctype, ProcessingInstruction)
 
 @dataclass(frozen=True)
 class ParseConfig:
-    """Selectors that adapt the parser to a page layout. Defaults match the fixtures."""
+    """Selectors that adapt the parser to a page layout. Defaults match the normogram."""
 
-    title_selectors: tuple[str, ...] = ("h1.titulo-acto", "h1")
-    container_selectors: tuple[str, ...] = ("#contenido",)
-    note_selectors: tuple[str, ...] = (".nota-editorial", ".nota-vigencia")
+    title_selectors: tuple[str, ...] = ("h1.titulo-documento", "h1")
+    container_selectors: tuple[str, ...] = ("div.panel-documento",)
+    # Label and box of "Notas de Vigencia", "Legislación Anterior", "Concordancias"...
+    note_selectors: tuple[str, ...] = ('a[class*="caja_vja"]', 'table[class*="caja_vja"]')
+    unit_anchor_selector: str = "a.bookmarkaj[name]"
     skip_tags: frozenset[str] = frozenset(
         {"script", "style", "noscript", "nav", "header", "footer", "form", "button", "iframe"}
     )
@@ -79,8 +76,29 @@ ARTICLE_RE = re.compile(
 PARAGRAPH_RE = re.compile(r"^(?i:par[áa]grafo)(?:\s+(?P<label>\d+|[^\W\d_]+))?\s*(?:[ºo°]\.?|[.:])")
 # "1. ..." / "2.1. ..." / "3) ..."
 NUMERAL_RE = re.compile(r"^(?P<num>\d+(?:\.\d+)*)\s*[.)]\s")
-# "a) ..." / "ñ) ..."
-LITERAL_RE = re.compile(r"^(?P<lit>[a-zñ]{1,2})\)\s")
+# "a) ..." / "ñ) ..." / "a. ..." (with a period only one letter, so "no. 5" is not a literal)
+LITERAL_RE = re.compile(r"^(?P<lit>[a-zñ]{1,2}(?=\))|[a-zñ](?=\.))[.)]\s")
+# "CAPÍTULO 1." / "CAPÍTULO II", alone in its paragraph
+CHAPTER_RE = re.compile(r"^(?i:cap[íi]tulo)\s+(?P<label>\w+)\.?$")
+# "ANEXO" / "ANEXO 1." / "ANEXO TÉCNICO 2.", alone in its paragraph
+ANNEX_RE = re.compile(r"^(?i:anexo)(?:\s+(?i:t[ée]cnico))?(?:\s+(?P<label>\w+))?\.?$")
+# "PUBLÍQUESE Y CÚMPLASE." / "Publíquese, comuníquese y cúmplase."
+CLOSING_RE = re.compile(
+    r"^(?:(?:publ[íi]quese|comun[íi]quese|notif[íi]quese|c[úu]mplase)(?:\s*,\s*|\s+y\s+|\s*\.?$))+$",
+    re.IGNORECASE,
+)
+
+# Openings of inline "<...>" notes that we recognise. Anything else goes to NEEDS_REVIEW.
+KNOWN_NOTE_RE = re.compile(
+    r"<\s*(?:notas?\s+de\s+vigencia\b|consultar\b"
+    r"|(?:resoluci[óo]n|decreto|ley|circular|anexo|cap[íi]tulo|art[íi]culo|par[áa]grafo"
+    r"|inciso|numeral|literal)\s+(?:derogad|modificad|sustituid|adicionad|publicad)[oa]s?\b)",
+    re.IGNORECASE,
+)
+_PDF_LINK_RE = re.compile(r"^https?://\S+\.pdf\s*>?$", re.IGNORECASE)
+_ARTICLE_ANCHOR_RE = re.compile(r"^\d+(?:-?[A-Za-z])?$")
+_CHAPTER_ANCHOR_RE = re.compile(r"^cap[íi]tulo\s+(?P<label>.+)$", re.IGNORECASE)
+_ANNEX_ANCHOR_RE = re.compile(r"^anexo(?:\s+(?P<label>.+))?$", re.IGNORECASE)
 
 
 @dataclass
@@ -89,6 +107,9 @@ class ParseResult:
     title: str | None
     blocks: list[Block]
     warnings: list[str] = field(default_factory=list)
+    container_found: bool = True
+    article_labels: list[str] = field(default_factory=list)  # headings, in document order
+    heading_mismatches: list[str] = field(default_factory=list)  # anchor vs heading text
 
     @property
     def body_blocks(self) -> list[Block]:
@@ -97,6 +118,10 @@ class ParseResult:
     @property
     def note_blocks(self) -> list[Block]:
         return [b for b in self.blocks if b.kind is BlockKind.EDITORIAL_NOTE]
+
+    @property
+    def review_blocks(self) -> list[Block]:
+        return [b for b in self.blocks if b.kind is BlockKind.NEEDS_REVIEW]
 
     @property
     def article_count(self) -> int:
@@ -108,7 +133,7 @@ class ParseResult:
 
 
 def parse_html(html: str | bytes, act_id: str, config: ParseConfig = DEFAULT_CONFIG) -> ParseResult:
-    """Split a page into BODY and EDITORIAL_NOTE blocks with stable ids.
+    """Split a page into BODY, EDITORIAL_NOTE and NEEDS_REVIEW blocks with stable ids.
 
     Block ids depend only on the document structure (unit path + position inside the
     unit), never on the text, so re-parsing the same page yields the same ids.
@@ -118,40 +143,67 @@ def parse_html(html: str | bytes, act_id: str, config: ParseConfig = DEFAULT_CON
     title = find_title(soup, config)
 
     container = _find_container(soup, config)
+    container_found = container is not None
     if container is None:
         warnings.append(
             f"no element matched container selectors {config.container_selectors}; using <body>"
         )
         container = soup.body or soup
 
-    note_ids = {id(tag) for sel in config.note_selectors for tag in container.select(sel)}
-    tracker = _UnitTracker(act_short=short_act_id(act_id), warnings=warnings)
+    note_tags = [tag for sel in config.note_selectors for tag in container.select(sel)]
+    note_ids = {id(tag) for tag in note_tags}
+    unit_anchor_ids = {id(tag) for tag in container.select(config.unit_anchor_selector)}
+    tracker = _UnitTracker(
+        act_short=short_act_id(act_id), warnings=warnings, anchored=bool(unit_anchor_ids)
+    )
     blocks: list[Block] = []
     pending_anchor: str | None = None
+    pending_unit_anchors: list[str] = []
+    unclosed: BlockKind | None = None  # kind of the unclosed note that ended the last paragraph
 
-    for run in _iter_runs(container, config, note_ids):
-        body_text, note_texts, anchors = _split_run(run, config, note_ids)
-        anchor = pending_anchor or (anchors[0] if anchors else None)
+    for nodes in _iter_runs(container, config, note_ids):
+        run = _split_run(nodes, config, note_ids, unit_anchor_ids)
+        anchor = pending_anchor or (run.anchors[0] if run.anchors else None)
+        pending_unit_anchors += run.unit_anchors
         emitted = False
 
+        if unclosed and _PDF_LINK_RE.match(normalize_text(run.body)):
+            body_text, inline = "", [(unclosed, run.body)]  # link that belongs to that note
+            still_unclosed = None
+        else:
+            body_text, inline, still_unclosed = _split_inline_notes(run.body, warnings)
+        if normalize_text(run.body):
+            unclosed = still_unclosed
+
         if normalize_text(body_text):
-            tracker.observe_body(normalize_text(body_text))
+            tracker.observe_body(normalize_text(body_text), pending_unit_anchors)
+            pending_unit_anchors = []
             blocks.append(
                 tracker.make_block(act_id, BlockKind.BODY, body_text, anchor, len(blocks))
             )
             anchor, emitted = None, True
-        for note_text in note_texts:
-            if normalize_text(note_text):
-                blocks.append(
-                    tracker.make_block(
-                        act_id, BlockKind.EDITORIAL_NOTE, note_text, anchor, len(blocks)
-                    )
-                )
+        for kind, text in [*inline, *((BlockKind.EDITORIAL_NOTE, n) for n in run.notes)]:
+            if normalize_text(text):
+                blocks.append(tracker.make_block(act_id, kind, text, anchor, len(blocks)))
                 anchor, emitted = None, True
 
         pending_anchor = None if emitted else anchor
 
-    return ParseResult(act_id=act_id, title=title, blocks=blocks, warnings=warnings)
+    empty_boxes = sum(t.name == "table" and not t.get_text(strip=True) for t in note_tags)
+    if empty_boxes:
+        warnings.append(
+            f"{empty_boxes} editorial note box(es) are empty in the HTML; their content is unknown"
+        )
+
+    return ParseResult(
+        act_id=act_id,
+        title=title,
+        blocks=blocks,
+        warnings=warnings,
+        container_found=container_found,
+        article_labels=tracker.article_labels,
+        heading_mismatches=tracker.heading_mismatches,
+    )
 
 
 def find_title(soup: BeautifulSoup, config: ParseConfig = DEFAULT_CONFIG) -> str | None:
@@ -209,13 +261,22 @@ def _iter_runs(node: Tag, config: ParseConfig, note_ids: set[int]) -> Iterator[l
         yield run
 
 
+@dataclass
+class _Run:
+    body: str
+    notes: list[str]  # text of elements matched by note_selectors
+    anchors: list[str]
+    unit_anchors: list[str]
+
+
 def _split_run(
-    run: list[PageElement], config: ParseConfig, note_ids: set[int]
-) -> tuple[str, list[str], list[str]]:
-    """Return (body text, note texts, anchors) of a run. Notes are cut out of the body."""
+    run: list[PageElement], config: ParseConfig, note_ids: set[int], unit_anchor_ids: set[int]
+) -> _Run:
+    """Text, note elements and anchors of a run. Note elements are cut out of the body."""
     body: list[str] = []
     notes: list[str] = []
     anchors: list[str] = []
+    unit_anchors: list[str] = []
 
     def visit(node: PageElement) -> None:
         if isinstance(node, _NON_TEXT):
@@ -233,12 +294,71 @@ def _split_run(
             return
         if node.name == "a" and (name := node.get("name") or node.get("id")):
             anchors.append(str(name))
+            if id(node) in unit_anchor_ids:
+                unit_anchors.append(normalize_text(str(name)))
         for child in node.children:
             visit(child)
 
     for node in run:
         visit(node)
-    return "".join(body), notes, anchors
+    return _Run("".join(body), notes, anchors, unit_anchors)
+
+
+def _split_inline_notes(
+    text: str, warnings: list[str]
+) -> tuple[str, list[tuple[BlockKind, str]], BlockKind | None]:
+    """Cut "<...>" notes out of a paragraph.
+
+    Returns (body, notes, kind of the note left open at the end of the paragraph, if any).
+
+    - A recognised opening (KNOWN_NOTE_RE) is an EDITORIAL_NOTE.
+    - Any other "<" is NEEDS_REVIEW, except before a digit or a space ("< 5"), which is body.
+    - A note that is never closed takes the rest of its paragraph. If there was body text
+      before it we cannot tell where the note ends, so it is NEEDS_REVIEW.
+    """
+    body: list[str] = []
+    notes: list[tuple[BlockKind, str]] = []
+    pos = 0
+    while (start := text.find("<", pos)) != -1:
+        known = KNOWN_NOTE_RE.match(text, start) is not None
+        if not known and not _opens_note(text, start):
+            body.append(text[pos : start + 1])
+            pos = start + 1
+            continue
+        body.append(text[pos:start])
+        end = _closing_position(text, start)
+        chunk = text[start:end]
+        shares_paragraph = bool(normalize_text("".join(body)))
+        certain = known and (end is not None or not shares_paragraph)
+        kind = BlockKind.EDITORIAL_NOTE if certain else BlockKind.NEEDS_REVIEW
+        notes.append((kind, chunk))
+        shown = normalize_text(chunk)[:60]
+        if end is None:
+            warnings.append(f"note without closing '>' ({kind}): {shown!r}")
+            return "".join(body), notes, kind
+        if not known:
+            warnings.append(f"unrecognised '<...>' text set apart for review: {shown!r}")
+        pos = end
+    body.append(text[pos:])
+    return "".join(body), notes, None
+
+
+def _opens_note(text: str, position: int) -> bool:
+    following = text[position + 1 : position + 2]
+    return bool(following) and not following.isspace() and not following.isdigit()
+
+
+def _closing_position(text: str, start: int) -> int | None:
+    """Index just after the ">" that closes the note at ``start`` (notes may be nested)."""
+    depth = 0
+    for i in range(start, len(text)):
+        if i == start or (text[i] == "<" and _opens_note(text, i)):
+            depth += 1
+        elif text[i] == ">":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    return None
 
 
 def _plain_text(node: Tag, config: ParseConfig) -> str:
@@ -271,12 +391,23 @@ def _label(text: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
+def _section_label(prefix: str, label: str | None) -> str:
+    slug = re.sub(r"[^0-9a-z]+", "-", _label(label or "")).strip("-")
+    return f"{prefix}-{slug}" if slug else prefix
+
+
 @dataclass
 class _UnitTracker:
-    """Follows the current unit (article/parágrafo/numeral/literal) while reading blocks."""
+    """Follows the current unit (article/parágrafo/numeral/literal) while reading blocks.
+
+    ``anchored``: the page marks its headings with anchors, so only an anchor opens an
+    article, chapter or annex. Otherwise the heading text decides.
+    """
 
     act_short: str
     warnings: list[str]
+    anchored: bool = False
+    section: str | None = None
     article: str | None = None
     paragraph: str | None = None
     numeral: str | None = None
@@ -284,21 +415,26 @@ class _UnitTracker:
     seen_articles: dict[str, int] = field(default_factory=dict)
     counters: dict[tuple[str, BlockKind], int] = field(default_factory=dict)
 
-    def observe_body(self, text: str) -> None:
-        if match := ARTICLE_RE.match(text):
-            label = match["num"] + _label(match["letter"] or "")
-            count = self.seen_articles.get(label, 0) + 1
-            self.seen_articles[label] = count
-            if count > 1:
-                self.warnings.append(
-                    f"article heading {label!r} seen {count} times (quoted text from another "
-                    f"act?); using unit 'art-{label}-dup{count}'"
-                )
-                label = f"{label}-dup{count}"
-            self.article, self.paragraph, self.numeral, self.literal = label, None, None, None
-            return
+    article_labels: list[str] = field(default_factory=list)
+    heading_mismatches: list[str] = field(default_factory=list)
+
+    def observe_body(self, text: str, unit_anchors: list[str]) -> None:
+        heading = ARTICLE_RE.match(text)
+        label = heading["num"] + _label(heading["letter"] or "") if heading else None
+        if self.anchored:
+            if self._open_from_anchors(text, label, unit_anchors):
+                return
+        elif label is not None:
+            return self._open_article(label)
+        elif match := CHAPTER_RE.match(text):
+            return self._open_section(_section_label("chapter", match["label"]))
+        elif match := ANNEX_RE.match(text):
+            return self._open_section(_section_label("annex", match["label"]))
+
+        if CLOSING_RE.match(text) and not (self.section or "").startswith("annex"):
+            return self._open_section("closing")
         if self.article is None:
-            return  # preamble: no units before the first article
+            return  # preamble, chapter heading, closing or annex
         if match := PARAGRAPH_RE.match(text):
             self.paragraph = _label(match["label"]) if match["label"] else "unnumbered"
             self.numeral = self.literal = None
@@ -307,8 +443,53 @@ class _UnitTracker:
         elif match := LITERAL_RE.match(text):
             self.literal = _label(match["lit"])
 
+    def _open_from_anchors(self, text: str, label: str | None, anchors: list[str]) -> bool:
+        """Open the unit named by the anchor; report any disagreement with the text."""
+        if not anchors:
+            if label is not None:
+                self._mismatch(f"heading of article {label} has no anchor (quoted text?)")
+            return False
+        if len(anchors) > 1:
+            self._mismatch(f"one paragraph has several anchors: {anchors}")
+        anchor = anchors[0]
+        if _ARTICLE_ANCHOR_RE.match(anchor):
+            anchor_label = _label(anchor).replace("-", "")
+            if label != anchor_label:
+                self._mismatch(f"anchor {anchor!r} but the text reads {text[:40]!r}")
+            self._open_article(anchor_label)
+        elif match := _CHAPTER_ANCHOR_RE.match(anchor):
+            self._open_section(_section_label("chapter", match["label"]))
+        elif match := _ANNEX_ANCHOR_RE.match(anchor):
+            self._open_section(_section_label("annex", match["label"]))
+        else:
+            self.warnings.append(f"anchor {anchor!r} is not an article, chapter or annex")
+            return False
+        return True
+
+    def _open_article(self, label: str) -> None:
+        count = self.seen_articles.get(label, 0) + 1
+        self.seen_articles[label] = count
+        if count > 1:
+            self.warnings.append(
+                f"article heading {label!r} seen {count} times (quoted text from another "
+                f"act?); using unit 'art-{label}-dup{count}'"
+            )
+            label = f"{label}-dup{count}"
+        self.article_labels.append(label)
+        self.section, self.article = None, label
+        self.paragraph = self.numeral = self.literal = None
+
+    def _open_section(self, section: str) -> None:
+        self.section = section
+        self.article = self.paragraph = self.numeral = self.literal = None
+
+    def _mismatch(self, message: str) -> None:
+        self.heading_mismatches.append(message)
+        self.warnings.append(message)
+
     def unit(self) -> UnitRef:
         return UnitRef(
+            section=self.section,
             article=self.article,
             paragraph=self.paragraph,
             numeral=self.numeral,
@@ -322,9 +503,8 @@ class _UnitTracker:
         path = unit.path() or "preamble"
         key = (path, kind)
         self.counters[key] = self.counters.get(key, 0) + 1
-        prefix = "p" if kind is BlockKind.BODY else "n"
         return Block(
-            block_id=f"{self.act_short}/{path}/{prefix}-{self.counters[key]}",
+            block_id=f"{self.act_short}/{path}/{BLOCK_ID_PREFIX[kind]}-{self.counters[key]}",
             act_id=act_id,
             unit=unit,
             kind=kind,

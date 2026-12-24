@@ -15,27 +15,36 @@ def _by_id(result):
 
 
 def test_title_and_articles(basic):
-    assert basic.title == "RESOLUCIÓN 9001 DE 2099"
-    assert basic.article_count == 4
-    assert basic.warnings == []
+    assert basic.title == "Resolución 9001 de 2099"
+    assert basic.article_labels == ["1", "2", "3", "4"]
+    assert basic.container_found
+    assert basic.heading_mismatches == []
 
 
-def test_note_attached_to_heading_becomes_separate_blocks(basic):
+def test_notes_inside_the_heading_paragraph_become_separate_blocks(basic):
     art3 = [b for b in basic.blocks if b.unit.article == "3"]
     body = [b for b in art3 if b.kind is BlockKind.BODY]
     notes = [b for b in art3 if b.kind is BlockKind.EDITORIAL_NOTE]
 
-    assert [b.block_id for b in body] == ["res-9001-2099/art-3/p-1"]
-    assert body[0].text_normalized == (
-        "ARTÍCULO 3o. REGLA DE PRUEBA. Texto original sintético del artículo tercero."
-    )
-    assert "derogado" not in body[0].text_normalized.lower()
-
-    assert [b.block_id for b in notes] == ["res-9001-2099/art-3/n-1", "res-9001-2099/art-3/n-2"]
-    assert notes[0].text_normalized == (
-        "<Artículo derogado por el artículo 7 de la Resolución 9002 de 2099>"
-    )
-    assert notes[1].text_normalized.startswith("Notas de Vigencia:")
+    assert [(b.block_id, b.text_normalized) for b in body] == [
+        (
+            "res-9001-2099/art-3/p-1",
+            "ARTÍCULO 3o. REGLA DE PRUEBA. Texto sintético del artículo tercero.",
+        )
+    ]
+    # The first note is bold in the fixture and the second is not: both are found.
+    assert [(b.block_id, b.text_normalized) for b in notes] == [
+        (
+            "res-9001-2099/art-3/n-1",
+            "<Resolución derogada por el artículo 7 de la Resolución 9003 de 2099>",
+        ),
+        (
+            "res-9001-2099/art-3/n-2",
+            "<Artículo modificado por el artículo 1 de la Resolución 9002 de 2099. "
+            "El nuevo texto es el siguiente:>",
+        ),
+        ("res-9001-2099/art-3/n-3", "Notas de Vigencia"),
+    ]
 
 
 def test_no_note_text_leaks_into_body(basic):
@@ -65,13 +74,14 @@ def test_unit_paths(basic):
     ids = _by_id(basic)
     assert ids["res-9001-2099/art-2/num-1/p-1"].text_normalized.startswith("1. Bloque")
     assert ids["res-9001-2099/art-2/num-2/lit-a/p-1"].text_normalized.startswith("a) Literal")
-    assert ids["res-9001-2099/art-2/num-2/lit-b/p-1"].text_normalized.startswith("b) Otro")
+    assert ids["res-9001-2099/art-2/num-2/lit-b/p-1"].text_normalized.startswith("b. Otro")
     assert ids["res-9001-2099/art-2/par-unnumbered/p-1"].text_normalized.startswith("PARÁGRAFO")
 
 
 def test_preamble_and_navigation(basic):
     preamble = [b for b in basic.blocks if b.block_id.startswith("res-9001-2099/preamble/")]
     assert preamble[0].text_normalized == "RESOLUCIÓN 9001 DE 2099"
+    assert preamble[-1].text_normalized == "RESUELVE:"
     assert all(b.unit.is_empty() for b in preamble)
     all_text = " ".join(b.text_normalized for b in basic.blocks)
     assert "Inicio" not in all_text  # menu is outside the content container
@@ -90,7 +100,7 @@ def test_seq_follows_document_order(basic):
 
 
 def test_repeated_heading_is_flagged_not_merged():
-    html = """<html><body><div id="contenido"><h1>RESOLUCIÓN 9001 DE 2099</h1>
+    html = """<html><body><div class="panel-documento"><h1>RESOLUCIÓN 9001 DE 2099</h1>
     <p>ARTÍCULO 1o. Modifíquese el texto ficticio, el cual quedará así:</p>
     <p>"ARTÍCULO 1o. Texto citado ficticio."</p>
     <p>ARTÍCULO 1o. Otro encabezado repetido.</p>
@@ -108,7 +118,7 @@ def test_repeated_heading_is_flagged_not_merged():
 
 
 def test_running_text_mentioning_an_article_is_not_a_heading():
-    html = """<html><body><div id="contenido"><h1>X</h1>
+    html = """<html><body><div class="panel-documento"><h1>X</h1>
     <p>ARTÍCULO 2o. Texto.</p>
     <p>Artículo 5 de la Resolución 9002 de 2099 ficticia se cita aquí.</p>
     </div></body></html>"""
@@ -121,4 +131,176 @@ def test_missing_container_falls_back_to_body_with_warning():
     html = "<html><body><p>ARTÍCULO 1o. Texto.</p></body></html>"
     result = parse_html(html, FIXTURE_ACT_ID, ParseConfig(container_selectors=("#nope",)))
     assert result.article_count == 1
+    assert not result.container_found
     assert any("container" in w for w in result.warnings)
+
+
+# ------------------------------------------------- chapters, closing and annexes
+
+
+def test_chapters_closing_and_annexes_do_not_stick_to_the_previous_article(basic):
+    texts = {b.block_id: b.text_normalized for b in basic.body_blocks if b.unit.section}
+    assert texts == {
+        "res-9001-2099/chapter-1/p-1": "CAPÍTULO 1.",
+        "res-9001-2099/chapter-1/p-2": "REGLAS FICTICIAS.",
+        "res-9001-2099/chapter-2/p-1": "CAPÍTULO 2.",
+        "res-9001-2099/chapter-2/p-2": "OTRAS REGLAS FICTICIAS.",
+        "res-9001-2099/closing/p-1": "Publíquese y cúmplase.",
+        "res-9001-2099/closing/p-2": "Firma Ficticia",
+        "res-9001-2099/annex-1/p-1": "DOCUMENTO TÉCNICO 1.",
+        "res-9001-2099/annex-1/p-2": "CAMPOS FICTICIOS.",
+        "res-9001-2099/annex-2/p-1": "DOCUMENTO TÉCNICO 2.",
+        "res-9001-2099/annex-2/p-2": "Texto sintético del segundo anexo.",
+    }
+
+
+def _page(*paragraphs):
+    inner = "".join(f"<p>{p}</p>" for p in paragraphs)
+    return parse_html(
+        f'<html><body><div class="panel-documento">{inner}</div></body></html>', FIXTURE_ACT_ID
+    )
+
+
+def test_sections_without_anchors_are_found_by_their_text():
+    result = _page(
+        "ARTÍCULO 1o. Texto.",
+        "CAPÍTULO II",
+        "ARTÍCULO 2o. Texto.",
+        "PUBLÍQUESE, COMUNÍQUESE Y CÚMPLASE.",
+        "ANEXO TÉCNICO 1.",
+    )
+    assert [b.unit.path() for b in result.blocks] == [
+        "art-1",
+        "chapter-ii",
+        "art-2",
+        "closing",
+        "annex-1",
+    ]
+
+
+def test_text_that_only_mentions_a_section_stays_in_the_article():
+    result = _page(
+        "ARTÍCULO 1o. Texto.",
+        "Anexo 1 de esta fixture se cita aquí.",
+        "Capítulo 2 citado en una frase.",
+        "Publíquese el listado ficticio en la web.",
+    )
+    assert {b.unit.path() for b in result.blocks} == {"art-1"}
+
+
+# ----------------------------------------------------------- inline "<...>" notes
+
+REPEAL = "&lt;Resolución derogada por el artículo 7 de la Resolución 9003 de 2099&gt;"
+
+
+@pytest.mark.parametrize(
+    "paragraph",
+    [
+        REPEAL,
+        f"ARTÍCULO 1o. TÍTULO. {REPEAL} Texto del artículo.",
+        f"Texto antes. {REPEAL}",
+        f'Texto. <span class="b_aj">{REPEAL}</span> Más texto.',
+        "Texto. &lt;Resolución <b>derogada</b> por el artículo <a href='x'>7</a> de otra&gt; Más.",
+        "Texto. &lt;Resolución&nbsp;derogada\n por el artículo 7 de otra&gt; Más.",
+        "Texto. &lt; Resolución derogada por el artículo 7 de otra&gt; Más.",
+        "Texto. &lt;RESOLUCION DEROGADA por el artículo 7 de otra&gt; Más.",
+        "Texto. &lt;Resolución derogada por la norma &lt;sic&gt; 9003 de 2099&gt; Más.",
+        "Texto con 3 &lt; 5 y nota. &lt;Resolución derogada por el artículo 7 de otra&gt; Más.",
+        "&lt;Resolución derogada por el artículo 7 de otra",
+        "Texto. &lt;Resolución derogada por el artículo 7 de otra",
+    ],
+)
+def test_repeal_note_is_never_body(paragraph):
+    """Mandatory rule (ADR 0002): "<Resolución derogada por...>" never ends up in BODY."""
+    result = _page("ARTÍCULO 9o. Otro.", paragraph)
+    body = " ".join(b.text_normalized for b in result.body_blocks).casefold()
+    assert "derogada" not in body
+    assert "9003" not in body
+    set_apart = result.note_blocks + result.review_blocks
+    assert any("derogada" in b.text_normalized.casefold() for b in set_apart)
+
+
+def test_unknown_note_is_set_apart_for_review_with_a_warning():
+    result = _page("ARTÍCULO 1o. Texto &lt;Algo que no conocemos&gt; sigue.")
+    assert [(b.kind, b.block_id, b.text_normalized) for b in result.blocks] == [
+        (BlockKind.BODY, "res-9001-2099/art-1/p-1", "ARTÍCULO 1o. Texto sigue."),
+        (BlockKind.NEEDS_REVIEW, "res-9001-2099/art-1/r-1", "<Algo que no conocemos>"),
+    ]
+    assert any("for review" in w for w in result.warnings)
+
+
+@pytest.mark.parametrize("text", ["valor &lt;5 unidades", "valor &lt; 5 y &gt; 3", "valor &lt;"])
+def test_less_than_sign_before_a_number_or_space_stays_in_body(text):
+    result = _page(f"ARTÍCULO 1o. {text}")
+    assert [b.kind for b in result.blocks] == [BlockKind.BODY]
+    assert "<" in result.blocks[0].text_normalized
+    assert result.warnings == []
+
+
+def test_unclosed_note_takes_its_paragraph_and_the_pdf_link_only(basic):
+    notes = [b.text_normalized for b in basic.note_blocks if b.unit.section == "annex-1"]
+    assert notes == [
+        "<Consultar documento ficticio en el siguiente enlace:",
+        "https://normograma.example.test/pdf/ficticia_9001_2099.pdf",
+    ]
+    assert any("without closing" in w for w in basic.warnings)
+
+
+def test_unclosed_note_does_not_take_the_next_paragraph():
+    result = _page(
+        "ANEXO 1.", "&lt;Consultar el documento:", "ANEXO 2.", "https://example.test/otro.pdf"
+    )
+    assert [b.text_normalized for b in result.note_blocks] == ["<Consultar el documento:"]
+    assert [b.text_normalized for b in result.body_blocks] == [
+        "ANEXO 1.",
+        "ANEXO 2.",
+        "https://example.test/otro.pdf",  # not right after the note
+    ]
+
+
+def test_unclosed_note_that_shares_its_paragraph_with_body_needs_review():
+    result = _page("ARTÍCULO 1o. TÍTULO. &lt;Artículo modificado por otra norma. Texto del cuerpo.")
+    assert result.note_blocks == []
+    assert [b.text_normalized for b in result.review_blocks] == [
+        "<Artículo modificado por otra norma. Texto del cuerpo."
+    ]
+
+
+def test_empty_note_boxes_are_reported_and_filled_ones_are_notes(basic):
+    assert any("1 editorial note box(es) are empty" in w for w in basic.warnings)
+    html = """<html><body><div class="panel-documento"><p>ARTÍCULO 1o. Texto.</p>
+    <table class="caja_vja_v"><tr><td><p>- Nota ficticia dentro del recuadro.</p></td></tr></table>
+    </div></body></html>"""
+    result = parse_html(html, FIXTURE_ACT_ID)
+    assert [b.text_normalized for b in result.note_blocks] == [
+        "- Nota ficticia dentro del recuadro."
+    ]
+    assert len(result.body_blocks) == 1
+    assert result.warnings == []
+
+
+# ------------------------------------------------------- anchors vs heading text
+
+
+def _anchor(name, text):
+    return f'<a class="bookmarkaj" name="{name}">{text}</a>'
+
+
+def test_quoted_heading_without_anchor_does_not_open_an_article():
+    result = _page(
+        _anchor("1", "ARTÍCULO 1o.") + " Modifíquese el texto ficticio, el cual quedará así:",
+        "ARTÍCULO 5o. Texto citado ficticio.",
+        _anchor("2", "ARTÍCULO 2o.") + " Texto.",
+    )
+    assert result.article_labels == ["1", "2"]
+    assert [b.unit.path() for b in result.blocks] == ["art-1", "art-1", "art-2"]
+    assert result.heading_mismatches == ["heading of article 5 has no anchor (quoted text?)"]
+
+
+def test_anchor_that_disagrees_with_the_heading_is_reported():
+    result = _page(
+        _anchor("1", "ARTÍCULO 1o.") + " Texto.", _anchor("2", "ARTÍCULO 3o.") + " Texto."
+    )
+    assert result.article_labels == ["1", "2"]  # the anchor decides
+    assert len(result.heading_mismatches) == 1
+    assert "anchor '2'" in result.heading_mismatches[0]
