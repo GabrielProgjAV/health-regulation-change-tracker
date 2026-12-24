@@ -1,0 +1,133 @@
+# Code map — `src/hrct/`
+
+Read this first, then open only the files you need. Keep it in sync: every PR that adds, removes
+or changes a public function or class updates this file.
+
+Dependency order (lower modules never import higher ones):
+`normalize` → `models` → `parse` → `validate_capture` → `manifest`, `corpus` → `fetch` → `cli`.
+
+---
+
+## `__init__.py`
+Package marker; exposes the version.
+- `__version__` — package version string (used in the fetcher's User-Agent).
+
+Depends on: nothing. Tests: none.
+
+## `__main__.py`
+Allows `python -m hrct`; runs the Typer app.
+
+Depends on: `cli`. Tests: none.
+
+## `normalize.py`
+Conservative text normalization: Unicode NFC + whitespace collapsed to one space. Never NFKC.
+- `normalize_text(text)` — return `text` in NFC with whitespace runs collapsed and ends trimmed.
+
+Depends on: nothing (stdlib only). Tests: `tests/test_normalize.py`.
+
+## `models.py`
+Pydantic v2 domain models and enums; validation rules for acts, captures, blocks and events.
+- `ACT_ID_RE` — regex of canonical act ids (`co-<issuer>-<res|dec|ley|cir>-<number>-<year>`).
+- `short_act_id(act_id)` — `"co-minsalud-res-948-2026"` → `"res-948-2026"` (block id prefix).
+- `ActType` — enum `RESOLUCION | DECRETO | LEY | CIRCULAR`.
+- `ACT_TYPE_SLUG` — map from `ActType` to the id slug (`res`, `dec`, `ley`, `cir`).
+- `LegalAct` — an act of the corpus; checks that `id` matches type/number/year; `.short_id`.
+- `CaptureStatus` — enum `VALID | INVALID | INCOMPLETE`.
+- `Capture` — one download attempt (manifest line); non-VALID requires reasons, VALID requires
+  HTTP 200 + hash, timestamp must be timezone-aware.
+- `UnitRef` — unit path article/paragraph/numeral/literal; `.path()` → `"art-3/num-2"`,
+  `.is_empty()`.
+- `BlockKind` — enum `BODY | EDITORIAL_NOTE`.
+- `Block` — a text block with stable `block_id`; checks id prefix and
+  `text_normalized == normalize_text(text_original)`.
+- `Effect` — enum `DEROGA | MODIFICA | SUSTITUYE | ADICIONA`.
+- `Scope` — enum `WHOLE_ACT | SPECIFIC_UNIT | UNRESOLVED`.
+- `ReviewStatus` — enum `CANDIDATE | ACCEPTED | REJECTED`.
+- `Extractor` — enum `RULES | LLM | MANUAL`.
+- `ChangeEvent` — an explicit change; `SPECIFIC_UNIT` needs a non-empty `target_unit`,
+  `WHOLE_ACT` forbids it, evidence block ids must belong to the source act.
+- `ChangeLabel` — the four per-act labels (no "in force" label).
+- `CHANGE_LABEL_DISPLAY_ES` — Spanish display text of each `ChangeLabel`.
+
+Depends on: `normalize`. Tests: `tests/test_models.py` (also `tests/test_normalize.py` for `Block`).
+
+## `parse.py`
+HTML → list of `Block`s, cutting editorial notes out of the body. Written against synthetic
+fixtures only (see its `TODO(real-html)` block).
+- `BLOCK_TAGS` — HTML tags treated as block-level.
+- `ParseConfig` — selectors for title, content container, notes, and tags to skip.
+- `DEFAULT_CONFIG` — `ParseConfig()` matching the synthetic fixtures.
+- `ARTICLE_RE`, `PARAGRAPH_RE`, `NUMERAL_RE`, `LITERAL_RE` — unit heading regexes.
+- `ParseResult` — `act_id`, `title`, `blocks`, `warnings`; properties `body_blocks`,
+  `note_blocks`, `article_count`, `body_text_length`.
+- `parse_html(html, act_id, config=DEFAULT_CONFIG)` — split a page into BODY / EDITORIAL_NOTE
+  blocks with structure-based (text-independent) ids.
+- `find_title(soup, config=DEFAULT_CONFIG)` — first non-empty title selector match, else `<title>`.
+
+Depends on: `models`, `normalize`. Tests: `tests/test_parse.py` (`find_title` indirectly).
+
+## `validate_capture.py`
+Decides whether a downloaded page is VALID, INVALID or INCOMPLETE.
+- `DEFAULT_MIN_LENGTH_RATIO` — 0.5: body shorter than this fraction of the previous valid
+  capture → INCOMPLETE.
+- `PLACEHOLDER_ACT_ID` — act id used when validating without a `LegalAct`.
+- `ERROR_HEADING_MARKERS` — error/block wording looked for in `<title>`, `<h1>`, `<h2>`.
+- `BLOCK_PAGE_MARKERS` — bot-challenge fragments looked for in the raw HTML.
+- `CaptureCheck` — result: `status`, `reasons`, `title`, `article_count`, `body_text_length`.
+- `validate_capture(body, http_status, *, act=None, previous_body_text_length=None,
+  min_length_ratio=..., parse_config=...)` — apply all rules and return a `CaptureCheck`.
+
+Depends on: `models`, `normalize`, `parse`. Tests: `tests/test_validate_capture.py`.
+
+## `manifest.py`
+Append-only log of captures in `data/manifest.jsonl` (one `Capture` per line).
+- `append_capture(path, capture)` — append one capture as a JSON line.
+- `read_captures(path)` — all captures in file order (empty list if the file is missing).
+- `last_valid_capture(path, act_id)` — the most recent VALID capture of an act, or `None`.
+
+Depends on: `models`. Tests: indirectly in `tests/test_fetch.py`.
+
+## `corpus.py`
+Loads `corpus.yaml` into `LegalAct`s.
+- `Corpus` — Pydantic model `{acts: [LegalAct]}`; rejects duplicate ids.
+- `load_corpus(path)` — read the YAML file and return the list of `LegalAct`.
+
+Depends on: `models`. Tests: none yet.
+
+## `fetch.py`
+Polite, cache-first downloader: dry run by default, robots.txt, rate limit, backoff, cache of the
+last VALID body, manifest and raw archive.
+- `PROJECT_URL`, `DEFAULT_USER_AGENT` — identifiable User-Agent with the repository link.
+- `MAX_ROBOTS_REDIRECTS` — 5: redirects of robots.txt followed before stopping (ADR 0003).
+- `FetchConfig` — data dir, user agent, timeout, rate limit, retries, backoff, size ratio;
+  properties `cache_dir`, `raw_dir`, `manifest_path`.
+- `FetchOutcome` — enum of results (`WOULD_DOWNLOAD`, `WOULD_USE_CACHE`, `CACHED`, `DOWNLOADED`,
+  `FAILED`, `SKIPPED_UNVERIFIED_URL`, `SKIPPED_ROBOTS_DISALLOWED`, `SKIPPED_ROBOTS_UNREADABLE`).
+- `FetchResult` — `act_id`, `url`, `outcome`, `message`, optional `capture`.
+- `RateLimiter` — `.wait()` ensures a minimum interval between requests.
+- `DiskCache` — last VALID body per URL keyed by sha256(url): `key`, `body_path`, `meta_path`,
+  `has`, `read`, `write`.
+- `RobotsVerdict` — enum `ALLOWED | DISALLOWED | UNREADABLE`. Policy (ADR 0003): 200 → robots
+  rules; 4xx except 429 → `ALLOWED`; 429, 5xx, network error or HTML → `UNREADABLE`; redirects
+  followed only within the same server and never from https to http.
+- `Fetcher` — `run(acts, execute=False, ...)`, `plan(act, ...)` (no network),
+  `fetch_act(act, ...)`, `robots_verdict(url)` → `(RobotsVerdict, detail)` (robots.txt read once per
+  host), `close()`; usable as a context manager.
+
+Depends on: `hrct.__version__`, `manifest`, `models`, `validate_capture`.
+Tests: `tests/test_fetch.py` (`RateLimiter` and `DiskCache` through `Fetcher`).
+
+## `cli.py`
+Typer CLI, entry point `hrct`.
+- `app` — the Typer application.
+- `fetch` command (`fetch(...)`) — capture the corpus; dry run unless `--execute`; options
+  `--refresh`, `--allow-unverified`, `--only`, `--min-interval`, `--data-dir`, `--corpus`.
+- `parse` command (`parse_cmd(...)`) — parse the last VALID capture of each act into
+  `data/blocks/<act_id>.jsonl`, or a local file with `--html` + `--act-id` (`--show N`).
+
+Depends on: `corpus`, `fetch`, `manifest`, `models`, `parse`. Tests: none yet.
+
+---
+
+Test coverage gaps (today): `corpus.py` and `cli.py` have no direct tests; `manifest.py` is only
+tested through the fetcher.
