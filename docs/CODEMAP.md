@@ -63,7 +63,7 @@ Depends on: `normalize`. Tests: `tests/test_models.py` (also `tests/test_normali
 HTML → list of `Block`s, cutting editorial notes out of the body. Based on the structure of 10 real
 normogram pages (see its docstring and `TODO(real-html)`).
 - `BLOCK_TAGS` — HTML tags treated as block-level.
-- `ParseConfig` — selectors for title, content container, note boxes, unit anchors; tags to skip.
+- `ParseConfig` — selectors for title, content container, note boxes, unit anchors, icons; tags to skip.
 - `DEFAULT_CONFIG` — `ParseConfig()` matching the normogram.
 - `ARTICLE_RE`, `PARAGRAPH_RE`, `NUMERAL_RE`, `LITERAL_RE`, `CHAPTER_RE`, `ANNEX_RE`, `CLOSING_RE` —
   unit and section heading regexes.
@@ -72,7 +72,8 @@ normogram pages (see its docstring and `TODO(real-html)`).
   `heading_mismatches`; properties `body_blocks`, `note_blocks`, `review_blocks`, `quoted_blocks`, `unquoted_blocks`,
   `extraction_blocks` (the only ones an extractor may read), `article_count`, `body_text_length`.
 - `parse_html(html, act_id, config=DEFAULT_CONFIG)` — split a page into BODY / EDITORIAL_NOTE /
-  NEEDS_REVIEW blocks with structure-based (text-independent) ids.
+  NEEDS_REVIEW blocks with structure-based (text-independent) ids. Warns about images and about
+  annexes that are not on the page.
 - `decode_html(html)` — text and number of replaced characters. Bytes never reach BeautifulSoup, which
   guesses the encoding and on Windows can lose the rest of the page.
 - `replaced_bytes_warning(count)` — the warning shown for them.

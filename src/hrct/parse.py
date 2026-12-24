@@ -67,6 +67,8 @@ class ParseConfig:
     container_selectors: tuple[str, ...] = ("div.panel-documento",)
     # Label and box of "Notas de Vigencia", "Legislación Anterior", "Concordancias"...
     note_selectors: tuple[str, ...] = ('a[class*="caja_vja"]', 'table[class*="caja_vja"]')
+    # Icons of the "back to top" links: the only images that are not content.
+    icon_selector: str = "div.ir-arriba img"
     unit_anchor_selector: str = "a.bookmarkaj[name]"
     skip_tags: frozenset[str] = frozenset(
         {"script", "style", "noscript", "nav", "header", "footer", "form", "button", "iframe"}
@@ -109,6 +111,10 @@ _TEXT_FROM_RE = re.compile(
     r"^<\s*(?P<unit>art[íi]culo|par[áa]grafo|inciso|numeral|literal|anexo|cap[íi]tulo)\s+"
     r"(?:modificad|sustituid|adicionad)[oa]\b",
     re.IGNORECASE,
+)
+# "<Anexo publicado en...>", "<Anexo sustituido por...>", "<Consultar PDF...": text elsewhere
+_ELSEWHERE_RE = re.compile(
+    r"^<\s*(?:consultar\b|anexo\s+(?:publicad|modificad|sustituid)o\b)", re.IGNORECASE
 )
 _NOTE_ACT_RE = re.compile(
     r"\b(?:art[íi]culo\s+(?P<article>\d+)[ºo°]?\s+(?:de\s+la|del)\s+)?"
@@ -211,6 +217,8 @@ def parse_html(html: str | bytes, act_id: str, config: ParseConfig = DEFAULT_CON
     tracker = _UnitTracker(
         act_short=short_act_id(act_id), warnings=warnings, anchored=bool(unit_anchor_ids)
     )
+    icon_ids = {id(tag) for tag in container.select(config.icon_selector)}
+    images: dict[str, int] = {}  # unit path -> images of that unit
     quote = _QuoteTracker(warnings)
     blocks: list[Block] = []
     pending_anchor: str | None = None
@@ -254,6 +262,15 @@ def parse_html(html: str | bytes, act_id: str, config: ParseConfig = DEFAULT_CON
                 anchor, emitted = None, True
 
         pending_anchor = None if emitted else anchor
+        if found := sum(id(image) not in icon_ids for image in run.images):
+            path = tracker.unit().path() or "preamble"
+            images[path] = images.get(path, 0) + found
+
+    warnings += [
+        f"{count} image(s) in {path} are not read; their content is unknown"
+        for path, count in images.items()
+    ]
+    warnings += _annexes_not_on_the_page(blocks)
 
     blocks = _mark_text_from_other_acts(blocks, warnings)
 
@@ -354,6 +371,7 @@ class _Run:
     anchors: list[str]
     unit_anchors: list[str]
     links: list[str]  # href of every link
+    images: list[Tag]
 
 
 def _split_run(
@@ -365,6 +383,7 @@ def _split_run(
     anchors: list[str] = []
     unit_anchors: list[str] = []
     links: list[str] = []
+    images: list[Tag] = []
 
     def visit(node: PageElement) -> None:
         if isinstance(node, _NON_TEXT):
@@ -384,6 +403,8 @@ def _split_run(
             anchors.append(str(name))
             if id(node) in unit_anchor_ids:
                 unit_anchors.append(normalize_text(str(name)))
+        if node.name == "img":
+            images.append(node)
         if node.name == "a" and (href := node.get("href")):
             links.append(str(href))
         for child in node.children:
@@ -391,7 +412,7 @@ def _split_run(
 
     for node in run:
         visit(node)
-    return _Run("".join(body), notes, anchors, unit_anchors, links)
+    return _Run("".join(body), notes, anchors, unit_anchors, links, images)
 
 
 def _split_inline_notes(
@@ -431,6 +452,21 @@ def _split_inline_notes(
         pos = end
     body.append(text[pos:])
     return "".join(body), notes, None
+
+
+def _annexes_not_on_the_page(blocks: list[Block]) -> list[str]:
+    """Annexes for which a note sends the reader elsewhere: a PDF or the act that replaced them."""
+    found: dict[str, str] = {}
+    for block in blocks:
+        section, text = block.unit.section or "", block.text_normalized
+        if (
+            section.startswith("annex")
+            and block.kind is BlockKind.EDITORIAL_NOTE
+            and _ELSEWHERE_RE.match(text)
+            and "nuevo texto" not in text.lower()
+        ):
+            found.setdefault(section, text)
+    return [f"{section} is not on the page: {note[:80]!r}" for section, note in found.items()]
 
 
 def _mark_text_from_other_acts(blocks: list[Block], warnings: list[str]) -> list[Block]:

@@ -242,3 +242,12 @@ def test_invalid_bytes_are_a_warning_and_the_whole_page_is_measured(fixture_act)
     assert check.status is CaptureStatus.VALID, check.reasons
     assert check.warnings == ("3 character(s) are not valid UTF-8 and were replaced with U+FFFD",)
     assert check.body_text_length > 250
+
+
+def test_images_and_annexes_outside_the_page_do_not_make_an_act_incomplete():
+    check = _check(
+        _article(1, "La presente resolución rige a partir de su publicación."),
+        '<a class="bookmarkaj" name="ANEXO 1">ANEXO 1.</a>',
+        '&lt;Anexo publicado en el Diario Oficial&gt; <img src="tabla_ficticia.gif">',
+    )
+    assert check.status is CaptureStatus.VALID, check.reasons
