@@ -31,8 +31,8 @@ M0 (Day 1 scaffolding) is complete.
 | Item | State |
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
-| #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). First 2 inspected; the report on the other 8 is being prepared. `data/manifest.jsonl` not committed yet, by decision |
-| #4, #5, #6 Remaining parser work | Text as amended by another act (next PR); articles quoted in full and long acts split in parts, not seen yet |
+| #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected: 7 VALID, 3 INCOMPLETE (2275 is a real gap; 558 and 1884 are false alarms, see Risks). `data/manifest.jsonl` not committed yet, by decision |
+| #4, #5, #6 Remaining parser work | Text as amended by another act (next PR); articles quoted in full (seen in 6 acts, fix to be decided); long acts split in parts, not seen yet |
 
 ## Pending
 
@@ -74,9 +74,8 @@ M0 (Day 1 scaffolding) is complete.
   and we do not see them (ADR 0004).
 - **Omissions we cannot see**: if a page drops its last articles and no other article cites them, the
   capture stays VALID. There is only a warning, when no article deals with entry into force.
-- **Rejecting good acts by mistake**: an act that quotes articles of another act can show headings
-  without anchor or numbering jumps, and becomes INCOMPLETE. Safe, but it needs a human look; review
-  the rule when the first real case appears (#6).
+- **Good acts rejected by mistake** (#6): Res. 558 and 1884 de 2024 are INCOMPLETE only because the
+  article they quote ("quedará así") cites articles of Res. 2275 as "la presente resolución".
 - **Old captures keep their old status** in `data/manifest.jsonl` and in the cache. `hrct parse`
   validates again; `hrct fetch` only reports "cached".
 - **Editorial notes in plain text** (#5): confirmed on real pages. Detected by their `<...>` text;
@@ -84,9 +83,13 @@ M0 (Day 1 scaffolding) is complete.
 - **Consolidated text**: the normogram shows articles as amended by later acts (seen in article 21 of
   Res. 2275 de 2023), so BODY is not always the text as issued.
 - **Note boxes are empty in the HTML**: the text before an amendment may be there, but we cannot see it.
-- **Quoted text of other acts** (#6): on pages with anchors a heading without anchor stays in the
-  current article and is reported; not seen on a real page yet.
-- **Parser based on 2 real pages**: long acts split in parts, spelled-out headings and other note
+- **Quoted text of other acts** (#6): the quoted articles have no anchor and stay inside the amending
+  article, but nothing marks them as quoted. Closing quotes can be missing (Res. 1885 and 1886 de 2024).
+- **Repeals credited to the wrong act**: article 20 of Res. 2335 de 2023 is BODY, but its text is the one
+  given by Res. 1886 de 2024. It must be marked before any extractor runs.
+- **Content only in images**: the field tables of the annex of Res. 1886 de 2024 are 10 images; the parser
+  drops them without a warning.
+- **Parser based on 10 real pages**: long acts split in parts, spelled-out headings and other note
   wordings are unknown (see `TODO(real-html)` in `src/hrct/parse.py`).
 - **Corpus not closed** (#7): 10 of 12-15 acts, all with a verified URL.
 - **No direct tests** for `corpus.py` and the `fetch` command (see docs/CODEMAP.md).
