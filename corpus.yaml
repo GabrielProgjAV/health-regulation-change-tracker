@@ -27,7 +27,71 @@ acts:
     source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0948_2026.htm
     url_to_verify: false
 
-  # TODO(gabriel): add the remaining 10-13 acts of the corpus here, one entry per act,
+  - id: co-minsalud-res-558-2024
+    act_type: RESOLUCION
+    number: "558"
+    year: 2024
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0558_2024.htm
+    url_to_verify: false
+
+  - id: co-minsalud-res-1884-2024
+    act_type: RESOLUCION
+    number: "1884"
+    year: 2024
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_1884_2024.htm
+    url_to_verify: false
+
+  - id: co-minsalud-res-2284-2023
+    act_type: RESOLUCION
+    number: "2284"
+    year: 2023
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2284_2023.htm
+    url_to_verify: false
+
+  - id: co-minsalud-res-627-2024
+    act_type: RESOLUCION
+    number: "627"
+    year: 2024
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0627_2024.htm
+    url_to_verify: false
+
+  - id: co-minsalud-res-1885-2024
+    act_type: RESOLUCION
+    number: "1885"
+    year: 2024
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_1885_2024.htm
+    url_to_verify: false
+
+  - id: co-minsalud-res-2335-2023
+    act_type: RESOLUCION
+    number: "2335"
+    year: 2023
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2335_2023.htm
+    url_to_verify: false
+
+  - id: co-minsalud-res-636-2024
+    act_type: RESOLUCION
+    number: "636"
+    year: 2024
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0636_2024.htm
+    url_to_verify: false
+
+  - id: co-minsalud-res-1886-2024
+    act_type: RESOLUCION
+    number: "1886"
+    year: 2024
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_1886_2024.htm
+    url_to_verify: false
+
+  # TODO(gabriel): add the remaining 2-5 acts of the corpus here, one entry per act,
   # each with url_to_verify: true until its URL has been checked by hand.
   # Acts that are only *targets* of a change (e.g. repealed acts outside this list)
   # do not need an entry: events pointing to them are marked target_in_corpus: false.
