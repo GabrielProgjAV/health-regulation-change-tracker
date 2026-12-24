@@ -161,7 +161,8 @@ def _load_capture_body(data_dir: Path, capture: Capture) -> bytes | None:
 def _print_summary(result: ParseResult, show: int) -> None:
     typer.echo(
         f"{result.act_id}: title={result.title!r} articles={result.article_count} "
-        f"body_blocks={len(result.body_blocks)} note_blocks={len(result.note_blocks)}"
+        f"body_blocks={len(result.body_blocks)} note_blocks={len(result.note_blocks)} "
+        f"review_blocks={len(result.review_blocks)}"
     )
     for warning in result.warnings:
         typer.echo(f"  WARNING: {warning}")

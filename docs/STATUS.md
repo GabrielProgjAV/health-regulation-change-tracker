@@ -20,52 +20,56 @@ M0 (Day 1 scaffolding) is complete.
 | #22 Normalize line endings (`.gitattributes`) | PR #28 |
 | #2 Inspect the normogram robots.txt and decide the policy (ADR 0003). Read once on 2026-12-21: **HTTP 404**, no redirect, which means allow-all | PRs #27, #30 |
 | docs/STATUS.md (no issue) | PR #29 |
+| Dependency updates (Dependabot) | PRs #23, #24, #25 |
+| robots.txt: stop on `https` → `http`; 2 corpus URLs verified (#8 stays open) | PR #31 |
 
 ## In progress
 
 | Item | State |
 |---|---|
 | #8 Verify corpus URLs by hand | 2 verified by Gabriel (2275 de 2023, 948 de 2026; `url_to_verify: false`). Stays open for the acts still to be added (#7) |
-| #3 Inspect real pages | Plan for the 2 verified pages to be approved by Gabriel; nothing downloaded yet |
+| #3 Inspect real pages | 2 of 5-8 pages captured and inspected on 2026-12-24 (3 GET with robots.txt). `data/manifest.jsonl` not committed yet, by decision |
+| #4, #5, #6 Parser for the real HTML | PR open: document panel, `<...>` notes, heading anchors, chapters / closing / annexes. Articles quoted in full (#6) not seen yet |
 
 ## Pending
 
 | Milestone | Issues |
 |---|---|
-| M1 Real HTML & corpus | #4 Adapt ParseConfig and regexes · #5 Plain-text editorial notes · #6 Quoted text and annexes · #7 Close the corpus list |
+| M1 Real HTML & corpus | #7 Close the corpus list |
 | M2 Gold annotations | #9 Annotation guide open questions · #10 Gold set format · #11 Annotate by hand · #12 Freeze the evaluation set |
 | M3 Rules extractor | #13 Rules-based extractor · #14 Evaluation metrics |
 | M4 LLM extractor & comparison | #15 LLM-assisted extractor · #16 Compare extractors |
 | M5 Static site & demo | #17 Static site · #18 Demo without API key |
 | M6 Portfolio polish | #19 Portfolio polish |
 
-Also open: Dependabot PRs #23 (`actions/checkout` 4 → 7), #24 (`astral-sh/setup-uv` 6 → 7),
-#25 (Python dependency group).
-
 ## Decisions made
 
 - **Site published on GitHub Pages** (#18, milestone M5). Only decided: no workflow or site yet.
 - **robots.txt policy** (ADR 0003), including redirects: up to 5, same server only, never from
   `https` down to `http`.
+- **Unrecognised `<...>` text** (ADR 0002): set apart as `NEEDS_REVIEW`, never `BODY` or evidence.
+- **"Text as amended by another act"**: marked on its own PR, after the parser and validator ones.
+- **Note boxes filled by JavaScript** (`.js` files): not downloaded for now.
 
 ## Decisions pending (need Gabriel)
 
-1. **Approve the inspection plan** of the 2 verified pages (#3) before any download.
-2. **Corpus list of 12-15 acts** (#7).
-3. **Annotation guide open questions** (#9): MODIFICA vs SUSTITUYE for "quedará así", generic
+1. **Corpus list of 12-15 acts** (#7).
+2. **Annotation guide open questions** (#9): MODIFICA vs SUSTITUYE for "quedará así", generic
    repeal clauses, annexes, deferred dates, self-changes.
-4. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
+3. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
    or drop.
-5. **Dependabot PRs** #23-#25: review and merge or close.
 
 ## Risks
 
-- **Editorial notes in plain text** (#5): if the real HTML does not mark notes, they would leak
-  into BODY blocks (ADR 0002). Highest risk; unknown until #3.
-- **Quoted text of other acts** (#6): quoted "ARTÍCULO N." headings can be mistaken for the act's
-  own articles; today only flagged as `-dupN`.
-- **Parser only tested on synthetic HTML**: real structure, encoding and annexes are unknown (see
-  the `TODO(real-html)` block in `src/hrct/parse.py`).
+- **Editorial notes in plain text** (#5): confirmed on real pages. Detected by their `<...>` text;
+  a note written without `<` would still leak into BODY (ADR 0002).
+- **Consolidated text**: the normogram shows articles as amended by later acts (seen in article 21 of
+  Res. 2275 de 2023), so BODY is not always the text as issued.
+- **Note boxes are empty in the HTML**: the text before an amendment may be there, but we cannot see it.
+- **Quoted text of other acts** (#6): on pages with anchors a heading without anchor stays in the
+  current article and is reported; not seen on a real page yet.
+- **Parser based on 2 real pages**: long acts split in parts, spelled-out headings and other note
+  wordings are unknown (see `TODO(real-html)` in `src/hrct/parse.py`).
 - **Corpus not closed** (#7): 2 of 12-15 acts, both with a verified URL.
 - **No direct tests** for `corpus.py` and `cli.py` (see docs/CODEMAP.md).
 - **Strict branch protection**: after each merge, other open PRs fall behind `main` and need

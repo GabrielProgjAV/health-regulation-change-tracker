@@ -8,7 +8,7 @@ def test_valid_page(fixture_act):
     assert check.status is CaptureStatus.VALID, check.reasons
     assert check.reasons == ()
     assert check.article_count == 4
-    assert check.title == "RESOLUCIÓN 9001 DE 2099"
+    assert check.title == "Resolución 9001 de 2099"
 
 
 def test_truncated_page_is_incomplete(fixture_act):

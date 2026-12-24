@@ -35,33 +35,37 @@ Pydantic v2 domain models and enums; validation rules for acts, captures, blocks
 - `CaptureStatus` — enum `VALID | INVALID | INCOMPLETE`.
 - `Capture` — one download attempt (manifest line); non-VALID requires reasons, VALID requires
   HTTP 200 + hash, timestamp must be timezone-aware.
-- `UnitRef` — unit path article/paragraph/numeral/literal; `.path()` → `"art-3/num-2"`,
-  `.is_empty()`.
-- `BlockKind` — enum `BODY | EDITORIAL_NOTE`.
-- `Block` — a text block with stable `block_id`; checks id prefix and
+- `UnitRef` — unit path article/paragraph/numeral/literal, or `section` for text outside articles
+  (`chapter-1`, `closing`, `annex-1`); `.path()` → `"art-3/num-2"`, `.is_empty()`.
+- `BlockKind` — enum `BODY | EDITORIAL_NOTE | NEEDS_REVIEW` (ADR 0002).
+- `BLOCK_ID_PREFIX` — letter of the last block id segment per kind (`p`, `n`, `r`).
+- `Block` — a text block with stable `block_id`; checks id prefix, id vs kind and
   `text_normalized == normalize_text(text_original)`.
 - `Effect` — enum `DEROGA | MODIFICA | SUSTITUYE | ADICIONA`.
 - `Scope` — enum `WHOLE_ACT | SPECIFIC_UNIT | UNRESOLVED`.
 - `ReviewStatus` — enum `CANDIDATE | ACCEPTED | REJECTED`.
 - `Extractor` — enum `RULES | LLM | MANUAL`.
 - `ChangeEvent` — an explicit change; `SPECIFIC_UNIT` needs a non-empty `target_unit`,
-  `WHOLE_ACT` forbids it, evidence block ids must belong to the source act.
+  `WHOLE_ACT` forbids it, evidence must be BODY blocks of the source act.
 - `ChangeLabel` — the four per-act labels (no "in force" label).
 - `CHANGE_LABEL_DISPLAY_ES` — Spanish display text of each `ChangeLabel`.
 
 Depends on: `normalize`. Tests: `tests/test_models.py` (also `tests/test_normalize.py` for `Block`).
 
 ## `parse.py`
-HTML → list of `Block`s, cutting editorial notes out of the body. Written against synthetic
-fixtures only (see its `TODO(real-html)` block).
+HTML → list of `Block`s, cutting editorial notes out of the body. Based on the structure of 2 real
+normogram pages (see its docstring and `TODO(real-html)`).
 - `BLOCK_TAGS` — HTML tags treated as block-level.
-- `ParseConfig` — selectors for title, content container, notes, and tags to skip.
-- `DEFAULT_CONFIG` — `ParseConfig()` matching the synthetic fixtures.
-- `ARTICLE_RE`, `PARAGRAPH_RE`, `NUMERAL_RE`, `LITERAL_RE` — unit heading regexes.
-- `ParseResult` — `act_id`, `title`, `blocks`, `warnings`; properties `body_blocks`,
-  `note_blocks`, `article_count`, `body_text_length`.
-- `parse_html(html, act_id, config=DEFAULT_CONFIG)` — split a page into BODY / EDITORIAL_NOTE
-  blocks with structure-based (text-independent) ids.
+- `ParseConfig` — selectors for title, content container, note boxes, unit anchors; tags to skip.
+- `DEFAULT_CONFIG` — `ParseConfig()` matching the normogram.
+- `ARTICLE_RE`, `PARAGRAPH_RE`, `NUMERAL_RE`, `LITERAL_RE`, `CHAPTER_RE`, `ANNEX_RE`, `CLOSING_RE` —
+  unit and section heading regexes.
+- `KNOWN_NOTE_RE` — openings of inline `<...>` notes; any other `<` text is `NEEDS_REVIEW`.
+- `ParseResult` — `act_id`, `title`, `blocks`, `warnings`, `container_found`, `article_labels`,
+  `heading_mismatches`; properties `body_blocks`, `note_blocks`, `review_blocks`, `article_count`,
+  `body_text_length`.
+- `parse_html(html, act_id, config=DEFAULT_CONFIG)` — split a page into BODY / EDITORIAL_NOTE /
+  NEEDS_REVIEW blocks with structure-based (text-independent) ids.
 - `find_title(soup, config=DEFAULT_CONFIG)` — first non-empty title selector match, else `<title>`.
 
 Depends on: `models`, `normalize`. Tests: `tests/test_parse.py` (`find_title` indirectly).

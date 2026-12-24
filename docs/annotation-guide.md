@@ -11,7 +11,7 @@ extractor.
 ## Golden rules
 
 1. **Annotate only what the source text says explicitly.** No inference, no outside knowledge.
-2. **Read only `BODY` blocks.** Editorial notes of the normogram (`EDITORIAL_NOTE`) are never
+2. **Read only `BODY` blocks.** Editorial notes of the normogram (`EDITORIAL_NOTE`, `NEEDS_REVIEW`) are never
    evidence. You may look at them afterwards, to double-check you did not miss something.
 3. **If you doubt, use `UNRESOLVED`.** An uncertain scope is never recorded as `WHOLE_ACT`.
 4. **One event per affected unit.** "Repeals articles 3 and 5 of act B" is two events.
