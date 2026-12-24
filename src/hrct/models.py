@@ -25,6 +25,8 @@ _UNIT_LABEL = r"[0-9a-z][0-9a-z.\-]*"
 ActId = Annotated[str, StringConstraints(pattern=ACT_ID_RE.pattern)]
 Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 UnitLabel = Annotated[str, StringConstraints(pattern=rf"^{_UNIT_LABEL}$")]
+# Act without its issuer, as in block ids: the pages do not always say who issued it.
+ShortActId = Annotated[str, StringConstraints(pattern=r"^(res|dec|ley|cir)-[1-9][0-9]*-[0-9]{4}$")]
 BlockId = Annotated[str, StringConstraints(pattern=rf"^[a-z]+-[0-9]+-[0-9]{{4}}(/{_UNIT_LABEL})+$")]
 
 
@@ -183,6 +185,13 @@ BLOCK_ID_PREFIX: dict[BlockKind, str] = {
 }
 
 
+class ArticleRef(_Frozen):
+    """An article of some act. A part that cannot be determined is ``None``, never guessed."""
+
+    act: ShortActId | None = None
+    article: UnitLabel | None = None
+
+
 def _is_kind(block_id: str, kind: BlockKind) -> bool:
     return block_id.rsplit("/", 1)[-1].startswith(f"{BLOCK_ID_PREFIX[kind]}-")
 
@@ -192,6 +201,10 @@ class Block(_Frozen):
 
     ``text_original`` is kept exactly as extracted; ``text_normalized`` is always
     ``normalize_text(text_original)`` (checked on construction).
+
+    ``quoted`` is set when the block is new text for another act ("el cual quedará así: ...")
+    and names the article that receives it. The ``unit`` of a quoted block hangs from the
+    quoting article: ``art-1/lit-e`` is literal e of the quoted article, written in article 1.
     """
 
     block_id: BlockId
@@ -202,9 +215,12 @@ class Block(_Frozen):
     anchor: str | None = None  # HTML anchor (name/id) closest before the block, if any
     text_original: str
     text_normalized: str = Field(min_length=1)
+    quoted: ArticleRef | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
+        if self.quoted is not None and self.kind is not BlockKind.BODY:
+            raise ValueError("only BODY blocks can be quoted text")
         if not self.block_id.startswith(short_act_id(self.act_id) + "/"):
             raise ValueError(f"block_id {self.block_id!r} does not belong to {self.act_id!r}")
         if not _is_kind(self.block_id, self.kind):

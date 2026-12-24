@@ -209,3 +209,29 @@ def test_act_without_its_own_start_is_valid_with_a_warning(text):
     assert check.status is CaptureStatus.VALID, check.reasons
     assert len(check.warnings) == 1
     assert "entry into force" in check.warnings[0]
+
+
+# ---------------------------------------------------- text quoted for another act (#6)
+
+
+def _amending(quoted):
+    intro = _article(1, "Modifíquese el artículo 5, el cual quedará así:")
+    return [intro, f"“Artículo 5. {quoted}", "Más texto citado.”"]
+
+
+def test_citations_inside_quoted_text_do_not_count_as_own():
+    own_start = _article(2, "La presente resolución rige a partir de su publicación.")
+    quoted = _amending("Según el artículo 30 de la presente resolución.")
+    check = _check(*quoted, own_start)
+    assert check.status is CaptureStatus.VALID, check.reasons
+    assert check.warnings == ()
+
+
+def test_own_citation_after_the_quotation_still_counts():
+    check = _check(*_amending("Texto."), "Ver el artículo 9 de la presente resolución.")
+    assert check.status is CaptureStatus.INCOMPLETE
+
+
+def test_entry_into_force_inside_quoted_text_is_not_the_own_one():
+    check = _check(*_amending("La presente resolución rige a partir de 2099."), _article(2))
+    assert len(check.warnings) == 1

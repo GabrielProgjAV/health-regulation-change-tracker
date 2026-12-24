@@ -37,10 +37,13 @@ Pydantic v2 domain models and enums; validation rules for acts, captures, blocks
   HTTP 200 + hash, timestamp must be timezone-aware; `warnings` are allowed with any status.
 - `UnitRef` — unit path article/paragraph/numeral/literal, or `section` for text outside articles
   (`chapter-1`, `closing`, `annex-1`); `.path()` → `"art-3/num-2"`, `.is_empty()`.
+- `ArticleRef` — an article of some act (`act` without issuer, e.g. `res-2275-2023`; `article`); a part
+  that cannot be determined is `None`.
 - `BlockKind` — enum `BODY | EDITORIAL_NOTE | NEEDS_REVIEW` (ADR 0002).
 - `BLOCK_ID_PREFIX` — letter of the last block id segment per kind (`p`, `n`, `r`).
 - `Block` — a text block with stable `block_id`; checks id prefix, id vs kind and
-  `text_normalized == normalize_text(text_original)`.
+  `text_normalized == normalize_text(text_original)`. `quoted` names the article that receives the
+  text when the block is new text for another act (ADR 0005); only for BODY.
 - `Effect` — enum `DEROGA | MODIFICA | SUSTITUYE | ADICIONA`.
 - `Scope` — enum `WHOLE_ACT | SPECIFIC_UNIT | UNRESOLVED`.
 - `ReviewStatus` — enum `CANDIDATE | ACCEPTED | REJECTED`.
@@ -53,7 +56,7 @@ Pydantic v2 domain models and enums; validation rules for acts, captures, blocks
 Depends on: `normalize`. Tests: `tests/test_models.py` (also `tests/test_normalize.py` for `Block`).
 
 ## `parse.py`
-HTML → list of `Block`s, cutting editorial notes out of the body. Based on the structure of 2 real
+HTML → list of `Block`s, cutting editorial notes out of the body. Based on the structure of 10 real
 normogram pages (see its docstring and `TODO(real-html)`).
 - `BLOCK_TAGS` — HTML tags treated as block-level.
 - `ParseConfig` — selectors for title, content container, note boxes, unit anchors; tags to skip.
@@ -62,8 +65,8 @@ normogram pages (see its docstring and `TODO(real-html)`).
   unit and section heading regexes.
 - `KNOWN_NOTE_RE` — openings of inline `<...>` notes; any other `<` text is `NEEDS_REVIEW`.
 - `ParseResult` — `act_id`, `title`, `blocks`, `warnings`, `container_found`, `article_labels`,
-  `heading_mismatches`; properties `body_blocks`, `note_blocks`, `review_blocks`, `article_count`,
-  `body_text_length`.
+  `heading_mismatches`; properties `body_blocks`, `note_blocks`, `review_blocks`, `quoted_blocks`,
+  `extraction_blocks` (the only ones an extractor may read), `article_count`, `body_text_length`.
 - `parse_html(html, act_id, config=DEFAULT_CONFIG)` — split a page into BODY / EDITORIAL_NOTE /
   NEEDS_REVIEW blocks with structure-based (text-independent) ids.
 - `find_title(soup, config=DEFAULT_CONFIG)` — first non-empty title selector match, else `<title>`.
@@ -73,7 +76,8 @@ Depends on: `models`, `normalize`. Tests: `tests/test_parse.py` (`find_title` in
 ## `validate_capture.py`
 Decides whether a downloaded page is VALID, INVALID or INCOMPLETE. INCOMPLETE also covers a missing
 content container, gaps in the article numbering, anchors that disagree with headings, and an act
-that cites one of its own articles beyond the last one on the page.
+that cites one of its own articles beyond the last one on the page. Quoted text (ADR 0005) is ignored
+in these checks.
 - `DEFAULT_MIN_LENGTH_RATIO` — 0.5: body shorter than this fraction of the previous valid
   capture → INCOMPLETE.
 - `PLACEHOLDER_ACT_ID` — act id used when validating without a `LegalAct`.
@@ -91,7 +95,8 @@ Depends on: `models`, `normalize`, `parse`. Tests: `tests/test_validate_capture.
 Append-only log of captures in `data/manifest.jsonl` (one `Capture` per line).
 - `append_capture(path, capture)` — append one capture as a JSON line.
 - `read_captures(path)` — all captures in file order (empty list if the file is missing).
-- `valid_captures(path, act_id)` — captures recorded as VALID, oldest first (re-validate before use).
+- `usable_captures(path, act_id)` — captures not recorded as INVALID, oldest first (re-validate before
+  use).
 - `last_valid_capture(path, act_id)` — the most recent VALID capture of an act, or `None`.
 
 Depends on: `models`. Tests: indirectly in `tests/test_fetch.py`.
