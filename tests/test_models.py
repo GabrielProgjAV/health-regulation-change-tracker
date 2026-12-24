@@ -152,6 +152,31 @@ def test_block_rejects_inconsistent_normalized_text():
         )
 
 
+@pytest.mark.parametrize("last", ["n-1", "r-1"])
+def test_notes_and_text_under_review_cannot_be_evidence(last):
+    with pytest.raises(ValidationError, match="evidence must be BODY"):
+        _event(evidence_block_ids=[f"res-9002-2099/art-7/{last}"])
+
+
+def test_block_id_must_match_its_kind():
+    with pytest.raises(ValidationError, match="does not match kind"):
+        Block(
+            block_id="res-9001-2099/art-1/p-1",
+            act_id="co-minsalud-res-9001-2099",
+            unit=UnitRef(article="1"),
+            kind=BlockKind.EDITORIAL_NOTE,
+            seq=0,
+            text_original="Nota",
+            text_normalized="Nota",
+        )
+
+
+def test_section_is_only_for_text_outside_articles():
+    assert UnitRef(section="annex-1").path() == "annex-1"
+    with pytest.raises(ValidationError, match="outside any article"):
+        UnitRef(section="annex-1", article="1")
+
+
 def test_block_id_must_belong_to_act():
     with pytest.raises(ValidationError, match="does not belong"):
         Block(

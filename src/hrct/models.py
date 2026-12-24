@@ -4,7 +4,8 @@ Design rules encoded here (see docs/adr/):
 
 - We track *explicit changes* as events per affected unit. There is deliberately no
   "validity" / "vigencia" field anywhere in the data model.
-- Editorial notes are blocks of kind EDITORIAL_NOTE. They never feed extraction.
+- Editorial notes are blocks of kind EDITORIAL_NOTE, and text that might be a note but is
+  not recognised is NEEDS_REVIEW. Neither ever feeds extraction: only BODY does.
 - An UNRESOLVED scope is never promoted to WHOLE_ACT.
 - A target outside the corpus is kept, flagged with ``target_in_corpus=False``.
 """
@@ -132,14 +133,25 @@ class UnitRef(_Frozen):
     """Path to a unit inside an act: article -> paragraph (parágrafo) -> numeral -> literal.
 
     Every level is optional because it is filled only when it can be determined.
+    ``section`` is for text outside any article: ``chapter-2`` (chapter heading),
+    ``closing`` (closing formula and signatures) or ``annex-1``.
     """
 
+    section: UnitLabel | None = None
     article: UnitLabel | None = None
     paragraph: UnitLabel | None = None
     numeral: UnitLabel | None = None
     literal: UnitLabel | None = None
 
+    @model_validator(mode="after")
+    def _section_is_outside_articles(self) -> Self:
+        if self.section and (self.article or self.paragraph or self.numeral or self.literal):
+            raise ValueError("section is only for text outside any article")
+        return self
+
     def path(self) -> str:
+        if self.section is not None:
+            return self.section
         parts = [
             f"{prefix}-{value}"
             for prefix, value in (
@@ -159,6 +171,19 @@ class UnitRef(_Frozen):
 class BlockKind(StrEnum):
     BODY = "BODY"
     EDITORIAL_NOTE = "EDITORIAL_NOTE"
+    NEEDS_REVIEW = "NEEDS_REVIEW"  # "<...>" text we do not recognise; a human decides
+
+
+# Last segment of a block id: res-948-2026/art-23/p-1 is a BODY block.
+BLOCK_ID_PREFIX: dict[BlockKind, str] = {
+    BlockKind.BODY: "p",
+    BlockKind.EDITORIAL_NOTE: "n",
+    BlockKind.NEEDS_REVIEW: "r",
+}
+
+
+def _is_kind(block_id: str, kind: BlockKind) -> bool:
+    return block_id.rsplit("/", 1)[-1].startswith(f"{BLOCK_ID_PREFIX[kind]}-")
 
 
 class Block(_Frozen):
@@ -181,6 +206,8 @@ class Block(_Frozen):
     def _consistent(self) -> Self:
         if not self.block_id.startswith(short_act_id(self.act_id) + "/"):
             raise ValueError(f"block_id {self.block_id!r} does not belong to {self.act_id!r}")
+        if not _is_kind(self.block_id, self.kind):
+            raise ValueError(f"block_id {self.block_id!r} does not match kind {self.kind}")
         if self.text_normalized != normalize_text(self.text_original):
             raise ValueError("text_normalized must equal normalize_text(text_original)")
         return self
@@ -247,6 +274,9 @@ class ChangeEvent(_Frozen):
         foreign = [b for b in self.evidence_block_ids if not b.startswith(prefix)]
         if foreign:
             raise ValueError(f"evidence blocks must come from the source act: {foreign}")
+        not_body = [b for b in self.evidence_block_ids if not _is_kind(b, BlockKind.BODY)]
+        if not_body:
+            raise ValueError(f"evidence must be BODY blocks, never notes: {not_body}")
         return self
 
 
