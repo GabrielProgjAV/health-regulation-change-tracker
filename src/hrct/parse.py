@@ -1,6 +1,6 @@
 """HTML -> blocks: BODY, EDITORIAL_NOTE and NEEDS_REVIEW.
 
-Based on the structure of the 2 real normogram pages inspected on 2026-12-24 (issue #3):
+Based on the structure of the 10 real normogram pages inspected on 2026-12-24 (issue #3):
 
 - The act is inside ``div.panel-documento``; menus and footer are outside.
 - Every article, chapter and annex heading carries ``<a class="bookmarkaj" name="...">``.
@@ -9,11 +9,12 @@ Based on the structure of the 2 real normogram pages inspected on 2026-12-24 (is
   body. Bold is not a reliable sign, and some notes are never closed.
 - "Notas de Vigencia", "Legislación Anterior" and "Concordancias" boxes are empty in the
   HTML (JavaScript fills them), so their content is not available here.
+- New text for another act follows "el cual quedará así:". Its heading has no anchor of its
+  own, but its number links to the article that receives it. The closing quotation mark can be
+  missing. These blocks stay in BODY and carry ``Block.quoted``.
 
-TODO(real-html), not seen in those 2 pages:
+TODO(real-html), not seen in those pages:
 
-- Quoted articles of other acts ("quedará así: ARTÍCULO 5. ..."). On a page with anchors, a
-  heading without its anchor does not open a unit: it is reported as a mismatch.
 - Spelled-out headings ("ARTÍCULO PRIMERO"): reported as a mismatch as well.
 - Long acts split over several pages.
 - Text of an article as amended by another act is not told apart from the original text.
@@ -37,7 +38,14 @@ from bs4 import (
     Tag,
 )
 
-from hrct.models import BLOCK_ID_PREFIX, Block, BlockKind, UnitRef, short_act_id
+from hrct.models import (
+    BLOCK_ID_PREFIX,
+    ArticleRef,
+    Block,
+    BlockKind,
+    UnitRef,
+    short_act_id,
+)
 from hrct.normalize import normalize_text
 
 BLOCK_TAGS = frozenset(
@@ -98,6 +106,23 @@ KNOWN_NOTE_RE = re.compile(
 _PDF_LINK_RE = re.compile(r"^https?://\S+\.pdf\s*>?$", re.IGNORECASE)
 _ARTICLE_ANCHOR_RE = re.compile(r"^\d+(?:-?[A-Za-z])?$")
 _CHAPTER_ANCHOR_RE = re.compile(r"^cap[íi]tulo\s+(?P<label>.+)$", re.IGNORECASE)
+# "Modifíquese el artículo 21 de la Resolución..., el cual quedará así:" at the end of a paragraph
+_QUOTE_INTRO_RE = re.compile(
+    r"\b(?:modif|sustit|adici|reempl).*\bquedar[áa]n?\s+"
+    r"(?:as[íi]|de\s+la\s+siguiente\s+(?:manera|forma))\s*(?P<colon>:)?\s*(?P<rest>.*)$",
+    re.IGNORECASE,
+)
+_QUOTED_HEADING_RE = re.compile(
+    r"^[\"“«]?\s*art[íi]culo\s+(?P<num>\d+)(?:-?(?P<letter>[A-NP-Z])\b)?\s*(?:[ºo°]\.?|[.:])",
+    re.IGNORECASE,
+)
+# "resolucion_minsaludps_2275_2023.htm#21": the act and article that a link points to
+_ACT_LINK_RE = re.compile(
+    r"(?:^|/)(?P<type>resolucion|decreto|ley|circular)_(?:[a-z_]+_)?0*(?P<number>[1-9]\d*)"
+    r"_(?P<year>\d{4})\.html?#(?P<article>\d+(?:-?[A-Za-z])?)$",
+    re.IGNORECASE,
+)
+_LINK_TYPE_SLUG = {"resolucion": "res", "decreto": "dec", "ley": "ley", "circular": "cir"}
 _ANNEX_ANCHOR_RE = re.compile(r"^anexo(?:\s+(?P<label>.+))?$", re.IGNORECASE)
 
 
@@ -122,6 +147,15 @@ class ParseResult:
     @property
     def review_blocks(self) -> list[Block]:
         return [b for b in self.blocks if b.kind is BlockKind.NEEDS_REVIEW]
+
+    @property
+    def quoted_blocks(self) -> list[Block]:
+        return [b for b in self.blocks if b.quoted is not None]
+
+    @property
+    def extraction_blocks(self) -> list[Block]:
+        """The only blocks an extractor may read: BODY in the act's own words."""
+        return [b for b in self.body_blocks if b.quoted is None]
 
     @property
     def article_count(self) -> int:
@@ -156,6 +190,7 @@ def parse_html(html: str | bytes, act_id: str, config: ParseConfig = DEFAULT_CON
     tracker = _UnitTracker(
         act_short=short_act_id(act_id), warnings=warnings, anchored=bool(unit_anchor_ids)
     )
+    quote = _QuoteTracker(warnings)
     blocks: list[Block] = []
     pending_anchor: str | None = None
     pending_unit_anchors: list[str] = []
@@ -176,11 +211,21 @@ def parse_html(html: str | bytes, act_id: str, config: ParseConfig = DEFAULT_CON
             unclosed = still_unclosed
 
         if normalize_text(body_text):
-            tracker.observe_body(normalize_text(body_text), pending_unit_anchors)
-            pending_unit_anchors = []
-            blocks.append(
-                tracker.make_block(act_id, BlockKind.BODY, body_text, anchor, len(blocks))
+            text = normalize_text(body_text)
+            units_before, position = tracker.units_opened, tracker.position()
+            tracker.observe_body(
+                text, pending_unit_anchors, may_be_quoted=quote.covers_heading(text)
             )
+            pending_unit_anchors = []
+            if tracker.units_opened != units_before:
+                quote.stop()  # an own article or section ends any quotation
+            in_article = tracker.article is not None
+            quoted = quote.feed(text, run.links, position) if in_article else None
+            blocks.append(
+                tracker.make_block(act_id, BlockKind.BODY, body_text, anchor, len(blocks), quoted)
+            )
+            if quote.just_closed:
+                tracker.restore(quote.position)
             anchor, emitted = None, True
         for kind, text in [*inline, *((BlockKind.EDITORIAL_NOTE, n) for n in run.notes)]:
             if normalize_text(text):
@@ -267,6 +312,7 @@ class _Run:
     notes: list[str]  # text of elements matched by note_selectors
     anchors: list[str]
     unit_anchors: list[str]
+    links: list[str]  # href of every link
 
 
 def _split_run(
@@ -277,6 +323,7 @@ def _split_run(
     notes: list[str] = []
     anchors: list[str] = []
     unit_anchors: list[str] = []
+    links: list[str] = []
 
     def visit(node: PageElement) -> None:
         if isinstance(node, _NON_TEXT):
@@ -296,12 +343,14 @@ def _split_run(
             anchors.append(str(name))
             if id(node) in unit_anchor_ids:
                 unit_anchors.append(normalize_text(str(name)))
+        if node.name == "a" and (href := node.get("href")):
+            links.append(str(href))
         for child in node.children:
             visit(child)
 
     for node in run:
         visit(node)
-    return _Run("".join(body), notes, anchors, unit_anchors)
+    return _Run("".join(body), notes, anchors, unit_anchors, links)
 
 
 def _split_inline_notes(
@@ -396,6 +445,92 @@ def _section_label(prefix: str, label: str | None) -> str:
     return f"{prefix}-{slug}" if slug else prefix
 
 
+# parágrafo, numeral and literal of the current article
+_Position = tuple[str | None, str | None, str | None]
+
+
+@dataclass
+class _QuoteTracker:
+    """Finds the new text that an article gives to another act ("... el cual quedará así:").
+
+    It starts in the paragraph after the introduction and ends with its closing quotation
+    mark. If that mark is missing it goes on until the next own article or section, because
+    marking too much is safer than reading another act's text as our own.
+    """
+
+    warnings: list[str]
+    active: bool = False
+    just_closed: bool = False
+    position: _Position = (None, None, None)  # where the quoting article was before
+    _first: bool = False
+    _opened: bool = False  # the quotation started with a quotation mark
+    _depth: int = 0
+    _target: ArticleRef = field(default_factory=ArticleRef)
+
+    def stop(self) -> None:
+        self.active = self.just_closed = False
+
+    def covers_heading(self, text: str) -> bool:
+        """Whether an article heading here can belong to the quoted text."""
+        return self.active and (self._first or self._depth > 0)
+
+    def feed(self, text: str, links: list[str], position: _Position) -> ArticleRef | None:
+        """Target of the quotation if this paragraph is part of one, else ``None``."""
+        if self.just_closed and text[0] in '"“«':  # "Artículo 5..." right after "Artículo 4..."
+            self._start(self.position)
+        self.just_closed = False
+        if not self.active:
+            intro = _QUOTE_INTRO_RE.search(text)
+            if intro and not intro["rest"]:
+                self._start(position)
+            elif intro and intro["colon"]:
+                self.warnings.append(
+                    f"new text for another act shares a paragraph with its introduction and "
+                    f"is not marked as quoted: {intro['rest'][:60]!r}"
+                )
+            return None
+
+        if self._first:
+            self._opened = text[0] in '"“«'
+        if heading := _QUOTED_HEADING_RE.match(text):
+            self._target = self._read_target(heading, links)
+        elif self._first:
+            self.warnings.append(f"quoted text without an article heading: {text[:60]!r}")
+        self._first = False
+        self._depth += _quote_balance(text)
+        if self._depth < 0 or (self._opened and self._depth == 0):
+            self.active, self.just_closed = False, True
+        return self._target
+
+    def _start(self, position: _Position) -> None:
+        self.active = self._first = True
+        self._opened, self._depth = False, 0
+        self._target, self.position = ArticleRef(), position
+
+    def _read_target(self, heading: re.Match[str], links: list[str]) -> ArticleRef:
+        """The heading says which article; its link must agree before we believe the act."""
+        article = heading["num"] + _label(heading["letter"] or "")
+        link = _ACT_LINK_RE.search(links[0]) if links else None
+        if link and _label(link["article"]).replace("-", "") == article:
+            slug = _LINK_TYPE_SLUG[link["type"].lower()]
+            return ArticleRef(act=f"{slug}-{link['number']}-{link['year']}", article=article)
+        self.warnings.append(f"quoted article {article}: no link confirms which act it belongs to")
+        return ArticleRef(article=article)
+
+
+def _quote_balance(text: str) -> int:
+    """Quotation marks opened minus closed. A straight one opens after a space or "("."""
+    balance = 0
+    for i, char in enumerate(text):
+        if char in "“«":
+            balance += 1
+        elif char in "”»":
+            balance -= 1
+        elif char == '"':
+            balance += 1 if i == 0 or text[i - 1] in " ([¿¡-" else -1
+    return balance
+
+
 @dataclass
 class _UnitTracker:
     """Follows the current unit (article/parágrafo/numeral/literal) while reading blocks.
@@ -417,12 +552,21 @@ class _UnitTracker:
 
     article_labels: list[str] = field(default_factory=list)
     heading_mismatches: list[str] = field(default_factory=list)
+    units_opened: int = 0  # own articles and sections so far
 
-    def observe_body(self, text: str, unit_anchors: list[str]) -> None:
+    def position(self) -> _Position:
+        return self.paragraph, self.numeral, self.literal
+
+    def restore(self, position: _Position) -> None:
+        self.paragraph, self.numeral, self.literal = position
+
+    def observe_body(
+        self, text: str, unit_anchors: list[str], *, may_be_quoted: bool = False
+    ) -> None:
         heading = ARTICLE_RE.match(text)
         label = heading["num"] + _label(heading["letter"] or "") if heading else None
         if self.anchored:
-            if self._open_from_anchors(text, label, unit_anchors):
+            if self._open_from_anchors(text, label, unit_anchors, may_be_quoted):
                 return
         elif label is not None:
             return self._open_article(label)
@@ -443,10 +587,12 @@ class _UnitTracker:
         elif match := LITERAL_RE.match(text):
             self.literal = _label(match["lit"])
 
-    def _open_from_anchors(self, text: str, label: str | None, anchors: list[str]) -> bool:
+    def _open_from_anchors(
+        self, text: str, label: str | None, anchors: list[str], may_be_quoted: bool
+    ) -> bool:
         """Open the unit named by the anchor; report any disagreement with the text."""
         if not anchors:
-            if label is not None:
+            if label is not None and not may_be_quoted:
                 self._mismatch(f"heading of article {label} has no anchor (quoted text?)")
             return False
         if len(anchors) > 1:
@@ -476,11 +622,13 @@ class _UnitTracker:
             )
             label = f"{label}-dup{count}"
         self.article_labels.append(label)
+        self.units_opened += 1
         self.section, self.article = None, label
         self.paragraph = self.numeral = self.literal = None
 
     def _open_section(self, section: str) -> None:
         self.section = section
+        self.units_opened += 1
         self.article = self.paragraph = self.numeral = self.literal = None
 
     def _mismatch(self, message: str) -> None:
@@ -497,7 +645,13 @@ class _UnitTracker:
         )
 
     def make_block(
-        self, act_id: str, kind: BlockKind, text: str, anchor: str | None, seq: int
+        self,
+        act_id: str,
+        kind: BlockKind,
+        text: str,
+        anchor: str | None,
+        seq: int,
+        quoted: ArticleRef | None = None,
     ) -> Block:
         unit = self.unit()
         path = unit.path() or "preamble"
@@ -512,4 +666,5 @@ class _UnitTracker:
             anchor=anchor,
             text_original=text,
             text_normalized=normalize_text(text),
+            quoted=quoted,
         )
