@@ -1,7 +1,7 @@
 # ADR 0002: Keep normogram editorial notes apart from the normative body
 
 - Status: accepted
-- Date: 2026-12-16
+- Date: 2026-12-16; amended 2026-12-24 (real markup of the notes, `NEEDS_REVIEW` kind)
 
 ## Context
 
@@ -22,22 +22,35 @@ extract. If notes leaked into extraction:
 
 ## Decision
 
-1. The parser emits two kinds of blocks: `BODY` and `EDITORIAL_NOTE`. Notes are cut out of the
-   paragraph they are stuck to (including notes glued to the article heading), so the body text
-   never contains note text.
+1. The parser emits three kinds of blocks: `BODY`, `EDITORIAL_NOTE` and `NEEDS_REVIEW`. Notes are
+   cut out of the paragraph they are stuck to (including notes glued to the article heading), so
+   the body text never contains note text.
 2. **Extractors only read `BODY` blocks.** Evidence block ids of a `ChangeEvent` must point to body
    blocks of the source act.
 3. `EDITORIAL_NOTE` blocks are kept with their unit path, and are used **only as a contrast during
    evaluation** (e.g. "the normogram says article 3 was repealed by X: did we find that event in
    X's body?").
-4. Until real pages have been inspected, the note selectors are configuration
-   (`ParseConfig.note_selectors`) and the parser is tested against synthetic fixtures.
+4. On the 2 real pages inspected (issue #3), notes are plain text between `<` and `>`, bold only
+   sometimes, and a few are never closed. So they are detected by their text, not by markup:
+   - `<` followed by a known opening ("Resolución derogada", "Artículo modificado", "Anexo
+     sustituido", "Nota de vigencia", "Consultar"...) → `EDITORIAL_NOTE`.
+   - `<` followed by anything else → `NEEDS_REVIEW`, with a warning. We neither delete it nor treat
+     it as law: a human decides, and the list of known openings grows.
+   - `<` followed by a digit or a space ("< 5") → stays in `BODY`, unless it is a known opening.
+   - A note that is never closed takes the rest of its paragraph and, if the next paragraph is only
+     a link to a PDF, that link. Nothing else. If the paragraph had body text before the note, we
+     cannot tell where it ends: `NEEDS_REVIEW`.
+5. `NEEDS_REVIEW` blocks never feed extraction. `ChangeEvent` rejects evidence that is not a `BODY`
+   block (block ids end in `p-N` for body, `n-N` for notes, `r-N` for review).
+6. The "Notas de Vigencia", "Legislación Anterior" and "Concordancias" boxes are notes. They are
+   empty in the HTML, so only their label is kept, with a warning that the content is unknown.
 
 ## Consequences
 
 - Positive: every event is backed by the act's own words; evaluation stays honest.
 - Positive: disagreements between our events and the editors' notes become a useful signal
   (missed event, note about an act outside the corpus, or an editorial error).
-- Negative: correct note detection depends on how the real HTML marks notes. If notes are plain
-  text without markup, they would leak into `BODY`. This is the first thing to check on real
-  pages (see the `TODO(real-html)` block in `src/hrct/parse.py`).
+- Negative: detection relies on the wording seen on 2 pages. A new wording goes to `NEEDS_REVIEW`
+  (safe, but someone has to look at it). A note without `<` would still leak into `BODY`.
+- Negative: a legitimate `<` right before a letter is taken out of `BODY` until reviewed.
+- Tests: `tests/test_parse.py` checks that "<Resolución derogada por...>" never ends up in `BODY`.

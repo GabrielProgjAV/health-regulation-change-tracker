@@ -34,7 +34,7 @@ article.
 
 ```
 corpus.yaml ──fetch──> data/raw + data/manifest.jsonl ──validate──> VALID captures only
-            ──parse──> blocks (BODY | EDITORIAL_NOTE) ──extract (later)──> change events
+            ──parse──> blocks (BODY | notes) ──extract (later)──> change events
             ──build (later)──> static site
 ```
 
