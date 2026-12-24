@@ -1,6 +1,6 @@
 # Project status
 
-> Updated: 2026-12-21. Update this file every time a task (issue / PR) is closed.
+> Updated: 2026-12-24. Update this file every time a task (issue / PR) is closed.
 > Source of truth for tasks: [GitHub issues](https://github.com/GabrielProgjAV/health-regulation-change-tracker/issues)
 > and [milestones](https://github.com/GabrielProgjAV/health-regulation-change-tracker/milestones).
 
@@ -24,7 +24,7 @@ M0 (Day 1 scaffolding) is complete except #22 (`.gitattributes`, PR #28 open).
 | Item | State |
 |---|---|
 | #22 Normalize line endings | PR #28 open, up to date with `main`, CI green; waiting for merge |
-| #2 Inspect the normogram robots.txt | Read once on 2026-12-21 (1 GET, no redirects): **HTTP 404**, standard IIS "file not found" page, no block markers. Under ADR 0003 this means allow-all. Pending: Gabriel's decision on redirect handling in ADR 0003 |
+| #2 Inspect the normogram robots.txt | Read once on 2026-12-21 (1 GET, no redirects): **HTTP 404**, standard IIS "file not found" page, no block markers. Under ADR 0003 this means allow-all. Gabriel decided how to handle redirects (follow up to 5, same server only; otherwise stop); implemented in its own PR, which closes #2 |
 
 ## Pending
 
@@ -42,15 +42,14 @@ Also open: Dependabot PRs #23 (`actions/checkout` 4 → 7), #24 (`astral-sh/setu
 
 ## Decisions pending (need Gabriel)
 
-1. **ADR 0003, redirects of robots.txt** (#2): today a 3xx stops fetching; RFC 9309 recommends
-   following at least five redirects. Options proposed to Gabriel on 2026-12-21; no change yet.
-2. **Which corpus URLs are verified by hand** (#8): needed before inspecting real pages (#3).
-3. **Corpus list of 12-15 acts** (#7).
-4. **Annotation guide open questions** (#9): MODIFICA vs SUSTITUYE for "quedará así", generic
+1. **Verify the corpus URLs by hand** (#8): none verified yet. #3 (inspect real pages) waits for
+   Gabriel's confirmation.
+2. **Corpus list of 12-15 acts** (#7).
+3. **Annotation guide open questions** (#9): MODIFICA vs SUSTITUYE for "quedará así", generic
    repeal clauses, annexes, deferred dates, self-changes.
-5. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
+4. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
    or drop.
-6. **Dependabot PRs** #23-#25: review and merge or close.
+5. **Dependabot PRs** #23-#25: review and merge or close.
 
 ## Risks
 
@@ -58,7 +57,8 @@ Also open: Dependabot PRs #23 (`actions/checkout` 4 → 7), #24 (`astral-sh/setu
   into BODY blocks (ADR 0002). Highest risk; unknown until #3.
 - **Quoted text of other acts** (#6): quoted "ARTÍCULO N." headings can be mistaken for the act's
   own articles; today only flagged as `-dupN`.
-- **Parser only tested on synthetic HTML**: real structure, encoding and annexes are unknown.
+- **Parser only tested on synthetic HTML**: real structure, encoding and annexes are unknown (see
+  the `TODO(real-html)` block in `src/hrct/parse.py`).
 - **Corpus not closed** (#7): 2 of 12-15 acts, both `url_to_verify: true`.
 - **No direct tests** for `corpus.py` and `cli.py` (see docs/CODEMAP.md).
 - **Strict branch protection**: after each merge, other open PRs fall behind `main` and need

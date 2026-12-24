@@ -1,7 +1,8 @@
 # CLAUDE.md — rules for agents
 
-What the project is, its design principles, scope, stack, commands and current state:
+What the project is, its design principles, scope, stack and commands:
 **[PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)** (source of truth; read it before working).
+Current state, pending decisions and risks: [docs/STATUS.md](docs/STATUS.md).
 
 ## How to find code
 
