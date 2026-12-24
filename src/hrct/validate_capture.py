@@ -8,21 +8,27 @@ Rules (all reasons are collected; any INVALID reason wins over INCOMPLETE ones):
 INVALID     no HTTP response, status != 200, empty body, bot-challenge/block markers,
             error wording in <title>/<h1>/<h2>, missing act title, title that does not
             mention the expected act number and year.
-INCOMPLETE  document does not end with </html>, zero articles found, body text much
+INCOMPLETE  document does not end with </html>, content container not found, zero articles
+            found, article numbering that does not start at 1 or has gaps, article anchors
+            that disagree with the headings, the act cites one of its own articles ("artículo
+            23 de la presente resolución") beyond the last one on the page, body text much
             shorter than the previous VALID capture of the same act.
 
-TODO(real-html): confirm with real pages that every valid page ends with </html> and
-collect the exact wording of real error / maintenance / blocking pages.
+Known limits: a page that drops its last articles is only noticed if the act cites one of
+them; an act that quotes whole articles of another act may be rejected by mistake.
+
+TODO(real-html): collect the exact wording of real error / maintenance / blocking pages.
 """
 
 import re
 from dataclasses import dataclass
+from itertools import pairwise
 
 from bs4 import BeautifulSoup
 
 from hrct.models import CaptureStatus, LegalAct
 from hrct.normalize import normalize_text
-from hrct.parse import DEFAULT_CONFIG, ParseConfig, parse_html
+from hrct.parse import DEFAULT_CONFIG, ParseConfig, ParseResult, parse_html
 
 DEFAULT_MIN_LENGTH_RATIO = 0.5
 PLACEHOLDER_ACT_ID = "co-unknown-res-0-0000"
@@ -60,6 +66,18 @@ BLOCK_PAGE_MARKERS: tuple[bytes, ...] = (
     b"cf-chl",
     b"the requested url was rejected",
 )
+
+_ARTICLE_NUMBER = r"\d+(?:\s*[ºo°])?(?![\d.]*\d)"
+# "artículo 23 de la presente resolución", "artículos 11 y 12 del presente decreto".
+# "artículo 5 de la Resolución 9002 de 2099" does not match: it is another act.
+OWN_CITATION_RE = re.compile(
+    rf"\bart[íi]culos?\s+(?P<numbers>{_ARTICLE_NUMBER}(?:\s*(?:,|\by\b|\be\b|\ba\b|\bal\b)\s*"
+    rf"{_ARTICLE_NUMBER})*)\s*,?\s+(?:de\s+la|del)\s+presente\s+"
+    r"(?:resoluci[óo]n|decreto|ley|circular|acto\s+administrativo)\b",
+    re.IGNORECASE,
+)
+# Quoted text may belong to another act, whose "presente resolución" is not this one.
+_QUOTED_RE = re.compile(r"[\"“][^\"“”]*(?:[\"”]|$)")
 
 
 @dataclass(frozen=True)
@@ -119,8 +137,12 @@ def validate_capture(
             f"title {parsed.title!r} does not mention number {act.number} and year {act.year}"
         )
 
+    if not parsed.container_found:
+        incomplete.append("content container not found (page layout changed?)")
     if parsed.article_count == 0:
         incomplete.append("zero articles found")
+    incomplete += _numbering_problems(parsed)
+    incomplete += _missing_cited_articles(parsed)
 
     if previous_body_text_length and (
         parsed.body_text_length < min_length_ratio * previous_body_text_length
@@ -153,3 +175,38 @@ def _title_mentions_act(title: str, act: LegalAct) -> bool:
     number = re.search(rf"(?<!\d)0*{int(act.number)}(?!\d)", title)
     year = re.search(rf"(?<!\d){act.year}(?!\d)", title)
     return bool(number and year)
+
+
+def _numbers(labels: list[str]) -> list[int]:
+    """Article numbers in document order. "5a" counts as 5; repeated headings are left out."""
+    return [int(re.match(r"\d+", label)[0]) for label in labels if "-dup" not in label]
+
+
+def _numbering_problems(parsed: ParseResult) -> list[str]:
+    problems: list[str] = []
+    numbers = _numbers(parsed.article_labels)
+    if numbers and numbers[0] != 1:
+        problems.append(f"article numbering starts at {numbers[0]}, not 1")
+    problems += [
+        f"article numbering jumps from {before} to {after}"
+        for before, after in pairwise(numbers)
+        if after not in (before, before + 1)
+    ]
+    problems += [f"anchors and headings disagree: {m}" for m in parsed.heading_mismatches]
+    return problems
+
+
+def _missing_cited_articles(parsed: ParseResult) -> list[str]:
+    last = max(_numbers(parsed.article_labels), default=0)
+    if not last:
+        return []
+    missing: dict[int, str] = {}
+    for block in parsed.body_blocks:
+        for citation in OWN_CITATION_RE.finditer(_QUOTED_RE.sub(" ", block.text_normalized)):
+            for number in map(int, re.findall(r"\d+", citation["numbers"])):
+                if number > last:
+                    missing.setdefault(number, block.block_id)
+    return [
+        f"{block_id} cites article {number} of this same act, but the last article found is {last}"
+        for number, block_id in sorted(missing.items())
+    ]

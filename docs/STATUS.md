@@ -29,7 +29,8 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #8 Verify corpus URLs by hand | 2 verified by Gabriel (2275 de 2023, 948 de 2026; `url_to_verify: false`). Stays open for the acts still to be added (#7) |
 | #3 Inspect real pages | 2 of 5-8 pages captured and inspected on 2026-12-24 (3 GET with robots.txt). `data/manifest.jsonl` not committed yet, by decision |
-| #4, #5, #6 Parser for the real HTML | PR open: document panel, `<...>` notes, heading anchors, chapters / closing / annexes. Articles quoted in full (#6) not seen yet |
+| #4, #5, #6 Parser for the real HTML | PR #32 open: document panel, `<...>` notes, heading anchors, chapters / closing / annexes. Articles quoted in full (#6) not seen yet |
+| Validator: incomplete acts | PR open, on top of #32: missing container, numbering gaps, anchors vs headings, own articles cited but absent |
 
 ## Pending
 
@@ -53,14 +54,26 @@ M0 (Day 1 scaffolding) is complete.
 
 ## Decisions pending (need Gabriel)
 
-1. **Corpus list of 12-15 acts** (#7).
-2. **Annotation guide open questions** (#9): MODIFICA vs SUSTITUYE for "quedará así", generic
+1. **How to cover an act that the normogram publishes incomplete** (Res. 2275 de 2023).
+2. **Corpus list of 12-15 acts** (#7).
+3. **Annotation guide open questions** (#9): MODIFICA vs SUSTITUYE for "quedará así", generic
    repeal clauses, annexes, deferred dates, self-changes.
-3. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
+4. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
    or drop.
 
 ## Risks
 
+- **The source omits articles**: the normogram page of Res. 2275 de 2023 ends at article 21. Gabriel
+  checked the official PDF: articles 22 ("seguimiento y control") and 23 ("vigencia y derogatorias")
+  exist. The capture is now INCOMPLETE. Its express repeals, if any, would be in the missing part.
+  How to cover such an act is not decided.
+- **Omissions we cannot see**: if a page drops its last articles and no other article cites them, the
+  capture still looks VALID.
+- **Rejecting good acts by mistake**: an act that quotes articles of another act can show headings
+  without anchor or numbering jumps, and becomes INCOMPLETE. Safe, but it needs a human look; review
+  the rule when the first real case appears (#6).
+- **Old captures keep their old status**: `data/manifest.jsonl` stores the status given at download
+  time. The local entry of Res. 2275 still says VALID, so `hrct parse` would accept it.
 - **Editorial notes in plain text** (#5): confirmed on real pages. Detected by their `<...>` text;
   a note written without `<` would still leak into BODY (ADR 0002).
 - **Consolidated text**: the normogram shows articles as amended by later acts (seen in article 21 of

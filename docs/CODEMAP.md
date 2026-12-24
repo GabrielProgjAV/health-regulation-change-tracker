@@ -71,12 +71,15 @@ normogram pages (see its docstring and `TODO(real-html)`).
 Depends on: `models`, `normalize`. Tests: `tests/test_parse.py` (`find_title` indirectly).
 
 ## `validate_capture.py`
-Decides whether a downloaded page is VALID, INVALID or INCOMPLETE.
+Decides whether a downloaded page is VALID, INVALID or INCOMPLETE. INCOMPLETE also covers a missing
+content container, gaps in the article numbering, anchors that disagree with headings, and an act
+that cites one of its own articles beyond the last one on the page.
 - `DEFAULT_MIN_LENGTH_RATIO` — 0.5: body shorter than this fraction of the previous valid
   capture → INCOMPLETE.
 - `PLACEHOLDER_ACT_ID` — act id used when validating without a `LegalAct`.
 - `ERROR_HEADING_MARKERS` — error/block wording looked for in `<title>`, `<h1>`, `<h2>`.
 - `BLOCK_PAGE_MARKERS` — bot-challenge fragments looked for in the raw HTML.
+- `OWN_CITATION_RE` — "artículo N de la presente resolución" (citations of the same act only).
 - `CaptureCheck` — result: `status`, `reasons`, `title`, `article_count`, `body_text_length`.
 - `validate_capture(body, http_status, *, act=None, previous_body_text_length=None,
   min_length_ratio=..., parse_config=...)` — apply all rules and return a `CaptureCheck`.
