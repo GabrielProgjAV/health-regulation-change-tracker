@@ -3,15 +3,21 @@
 Guarantees:
 
 - Dry run by default: ``Fetcher.run(..., execute=False)`` makes no network request.
-- robots.txt is read before any page of a host. If it cannot be read (network
-  error, non-200 status, HTML instead of a robots file) that is NOT taken as
-  permission: the act is skipped and a human has to decide.
+- robots.txt is read before any page of a host (policy: docs/adr/0003):
+  - 200 with a robots file: its rules apply.
+  - 4xx except 429 (404, 401, 403, 410...): "unavailable", treated as allow-all,
+    as in RFC 9309.
+  - Redirects: up to 5 are followed, only within the same server, and the final
+    answer is judged by these same rules. A 6th redirect, another server, or going
+    from https down to http stops.
+  - 429, 5xx, network error, or HTML instead of a robots file: NOT taken as
+    permission; the act is skipped and a human has to decide.
 - One request every ``min_interval_s`` seconds (default 5), raised to the
   robots.txt Crawl-delay if that is larger.
 - 429 / 5xx / transport errors: a few retries with exponential backoff, honouring
   Retry-After. If the server asks to wait longer than ``max_backoff_s`` we stop.
   We never try to get around a block (no UA rotation, no proxies).
-- Redirects are not followed: a 3xx is recorded as an invalid capture.
+- Redirects of pages are not followed: a 3xx is recorded as an invalid capture.
 - Cache keyed by sha256(url). It only ever holds the last VALID body, so an
   invalid or truncated capture can never replace a good one.
 - Every download attempt is appended to data/manifest.jsonl; every downloaded
@@ -46,6 +52,8 @@ DEFAULT_USER_AGENT = (
     f"hrct/{__version__} (Health Regulation Change Tracker; research portfolio project; "
     f"+{PROJECT_URL})"
 )
+
+MAX_ROBOTS_REDIRECTS = 5  # RFC 9309, section 2.3.1.2
 
 
 @dataclass(frozen=True)
@@ -165,6 +173,7 @@ class _RobotsFile:
     parser: RobotFileParser | None
     detail: str = ""
     crawl_delay: float | None = None
+    allow_all: bool = False  # robots.txt "unavailable" (4xx except 429), RFC 9309
 
 
 @dataclass
@@ -177,6 +186,11 @@ class _Response:
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+def _same_server(a: httpx.URL, b: httpx.URL) -> bool:
+    """Same host and port. httpx drops default ports, so http -> https on one host matches."""
+    return b.scheme in ("http", "https") and (a.host, a.port) == (b.host, b.port)
 
 
 def _looks_like_html(text: str) -> bool:
@@ -301,6 +315,8 @@ class Fetcher:
         if origin not in self._robots:
             self._robots[origin] = self._read_robots(origin)
         robots = self._robots[origin]
+        if robots.allow_all:
+            return RobotsVerdict.ALLOWED, robots.detail
         if robots.parser is None:
             return RobotsVerdict.UNREADABLE, robots.detail
         if robots.crawl_delay and robots.crawl_delay > self.limiter.min_interval_s:
@@ -321,13 +337,33 @@ class Fetcher:
 
     def _read_robots(self, origin: str) -> _RobotsFile:
         robots_url = f"{origin}/robots.txt"
-        self.limiter.wait()
-        try:
-            response = self.client.get(robots_url)
-        except httpx.HTTPError as exc:
-            return _RobotsFile(None, f"{robots_url}: {type(exc).__name__}: {exc}")
-        if response.status_code != 200:
-            return _RobotsFile(None, f"{robots_url} returned HTTP {response.status_code}")
+        redirects = 0
+        while True:
+            self.limiter.wait()  # every hop is a request and respects the rate limit
+            try:
+                response = self.client.get(robots_url, follow_redirects=False)
+            except httpx.HTTPError as exc:
+                return _RobotsFile(None, f"{robots_url}: {type(exc).__name__}: {exc}")
+            if response.next_request is None:  # not a redirect
+                break
+            target = response.next_request.url
+            hop = f"{robots_url} redirects (HTTP {response.status_code}) to {target}"
+            if not _same_server(httpx.URL(origin), target):
+                return _RobotsFile(None, f"{hop}, on another server; not followed")
+            if httpx.URL(robots_url).scheme == "https" and target.scheme == "http":
+                return _RobotsFile(None, f"{hop}, from https down to http; not followed")
+            if redirects == MAX_ROBOTS_REDIRECTS:
+                return _RobotsFile(None, f"{hop}; more than {MAX_ROBOTS_REDIRECTS} redirects")
+            log.info(hop)
+            redirects += 1
+            robots_url = str(target)
+        status = response.status_code
+        if 400 <= status < 500 and status != 429:
+            detail = f"{robots_url} returned HTTP {status}; treated as allow-all (RFC 9309)"
+            log.info(detail)
+            return _RobotsFile(None, detail, allow_all=True)
+        if status != 200:
+            return _RobotsFile(None, f"{robots_url} returned HTTP {status}")
         text = response.text
         if _looks_like_html(text):
             return _RobotsFile(None, f"{robots_url} returned an HTML page, not a robots file")
