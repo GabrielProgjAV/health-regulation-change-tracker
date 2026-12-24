@@ -170,3 +170,42 @@ def test_citing_an_own_article_beyond_the_last_one_is_incomplete(text):
 def test_citations_that_do_not_prove_a_missing_article_are_valid(text):
     check = _check(_article(1, text), _article(2))
     assert check.status is CaptureStatus.VALID, check.reasons
+
+
+# --------------------------------------------- warning: no entry-into-force article
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "La presente resolución rige a partir de su publicación.",
+        "El presente acto administrativo rige a partir de la fecha de su expedición.",
+        "Esta resolución, que es ficticia, entrará en vigencia el 1o de enero de 2099.",
+    ],
+)
+def test_act_that_states_its_own_start_has_no_warning(text):
+    check = _check(_article(1), _article(2, text))
+    assert check.status is CaptureStatus.VALID
+    assert check.warnings == ()
+
+
+def test_entry_into_force_title_without_naming_the_act_is_enough():
+    heading = '<a class="bookmarkaj" name="1">ARTÍCULO 1o. VIGENCIA Y DEROGATORIAS.</a>'
+    assert _check(f"{heading} Rige a partir de su publicación.").warnings == ()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Texto ficticio.",
+        "Las atenciones que inicien antes de la entrada en vigencia del mecanismo ficticio.",
+        "La Resolución 9002 de 2099 rige a partir de su publicación.",
+        "dice: “la presente resolución rige a partir de su publicación”.",  # quoted
+        "&lt;Nota: la presente resolución rige a partir de 2099&gt; Texto.",  # not BODY
+    ],
+)
+def test_act_without_its_own_start_is_valid_with_a_warning(text):
+    check = _check(_article(1, text), _article(2))
+    assert check.status is CaptureStatus.VALID, check.reasons
+    assert len(check.warnings) == 1
+    assert "entry into force" in check.warnings[0]
