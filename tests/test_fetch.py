@@ -219,12 +219,20 @@ def test_robots_4xx_is_treated_as_allow_all(mock, make_fetcher, fixture_act, sta
         httpx.Response(429),
         httpx.Response(500),
         httpx.Response(503),
-        httpx.Response(301, headers={"Location": "https://elsewhere.example.test/robots.txt"}),
+        httpx.Response(302),
         httpx.Response(200, text="<!DOCTYPE html><html><body>Inicio</body></html>"),
         httpx.ConnectError("boom"),
         httpx.ConnectTimeout("slow"),
     ],
-    ids=["429", "500", "503", "redirect", "html-instead-of-robots", "connect-error", "timeout"],
+    ids=[
+        "429",
+        "500",
+        "503",
+        "redirect-without-location",
+        "html-instead-of-robots",
+        "connect-error",
+        "timeout",
+    ],
 )
 def test_unreadable_robots_is_not_permission(mock, make_fetcher, fixture_act, robots_response):
     mock.get("/robots.txt").mock(side_effect=[robots_response])
@@ -235,6 +243,99 @@ def test_unreadable_robots_is_not_permission(mock, make_fetcher, fixture_act, ro
     assert results[0].outcome is FetchOutcome.SKIPPED_ROBOTS_UNREADABLE
     assert "NOT treated as permission" in results[0].message
     assert page.call_count == 0
+
+
+def _redirect(location, status=301):
+    return httpx.Response(status, headers={"Location": location})
+
+
+@pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
+def test_robots_redirect_on_same_server_is_followed(
+    mock, make_fetcher, fixture_act, fake_time, status
+):
+    mock.get("/robots.txt").mock(return_value=_redirect("/Robots.txt", status))
+    final = mock.get("/Robots.txt").respond(200, text=ROBOTS_ALLOW)
+    page = mock.get(PAGE_PATH).respond(200, content=PAGE)
+
+    results = make_fetcher(min_interval_s=5.0).run([fixture_act], execute=True)
+
+    assert results[0].outcome is FetchOutcome.DOWNLOADED
+    assert (final.call_count, page.call_count) == (1, 1)
+    assert fake_time.sleeps == [5.0, 5.0]  # robots, wait, redirected robots, wait, page
+
+
+def test_rules_of_the_redirected_robots_apply(mock, make_fetcher, fixture_act):
+    mock.get("/robots.txt").mock(return_value=_redirect("/Robots.txt"))
+    mock.get("/Robots.txt").respond(200, text=ROBOTS_DENY)
+    page = mock.get(PAGE_PATH).respond(200, content=PAGE)
+
+    results = make_fetcher().run([fixture_act], execute=True)
+
+    assert results[0].outcome is FetchOutcome.SKIPPED_ROBOTS_DISALLOWED
+    assert page.call_count == 0
+
+
+@pytest.mark.parametrize(
+    ("status", "verdict"),
+    [
+        (404, RobotsVerdict.ALLOWED),
+        (429, RobotsVerdict.UNREADABLE),
+        (500, RobotsVerdict.UNREADABLE),
+    ],
+)
+def test_status_after_a_redirect_follows_the_same_policy(mock, make_fetcher, status, verdict):
+    mock.get("/robots.txt").mock(return_value=_redirect("/Robots.txt"))
+    mock.get("/Robots.txt").respond(status)
+    assert make_fetcher().robots_verdict(FIXTURE_URL)[0] is verdict
+
+
+def test_robots_redirect_from_http_to_https_on_same_host_is_followed(mock, make_fetcher):
+    http_base = BASE.replace("https://", "http://")
+    mock.get(f"{http_base}/robots.txt").mock(return_value=_redirect(f"{BASE}/robots.txt"))
+    secure = mock.get("/robots.txt").respond(200, text=ROBOTS_ALLOW)
+
+    verdict, _ = make_fetcher().robots_verdict(http_base + PAGE_PATH)
+
+    assert verdict is RobotsVerdict.ALLOWED
+    assert secure.call_count == 1
+
+
+@pytest.mark.parametrize(
+    "location",
+    [
+        "https://elsewhere.example.test/robots.txt",
+        "https://www.normograma.example.test/robots.txt",
+        "//elsewhere.example.test/robots.txt",
+        f"{BASE}:8443/robots.txt",
+        "ftp://normograma.example.test/robots.txt",
+    ],
+    ids=["other-domain", "subdomain", "scheme-relative", "other-port", "other-scheme"],
+)
+def test_robots_redirect_to_another_server_stops(mock, make_fetcher, fixture_act, location):
+    mock.get("/robots.txt").mock(return_value=_redirect(location))
+    mock.get(PAGE_PATH).respond(200, content=PAGE)
+
+    results = make_fetcher().run([fixture_act], execute=True)
+
+    assert results[0].outcome is FetchOutcome.SKIPPED_ROBOTS_UNREADABLE
+    assert "another server" in results[0].message
+    assert mock.calls.call_count == 1  # neither the target nor the page was requested
+
+
+@pytest.mark.parametrize(
+    ("redirects", "verdict"), [(5, RobotsVerdict.ALLOWED), (6, RobotsVerdict.UNREADABLE)]
+)
+def test_robots_follows_at_most_five_redirects(mock, make_fetcher, redirects, verdict):
+    hops = ["/robots.txt", *(f"/robots-{i}.txt" for i in range(1, redirects + 1))]
+    for here, there in zip(hops, hops[1:], strict=False):
+        mock.get(here).mock(return_value=_redirect(there))
+    mock.get(hops[-1]).respond(200, text=ROBOTS_ALLOW)
+
+    result, detail = make_fetcher().robots_verdict(FIXTURE_URL)
+
+    assert result is verdict
+    assert mock.calls.call_count == 6  # first request + five redirects, never more
+    assert ("more than 5 redirects" in detail) is (redirects > 5)
 
 
 def test_unverified_url_is_skipped_without_flag(mock, make_fetcher, fixture_act):
