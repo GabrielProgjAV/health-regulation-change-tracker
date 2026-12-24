@@ -9,7 +9,7 @@
 **M1 — Real HTML & corpus.** Goal: inspect real normogram pages (with Gabriel's confirmation),
 adapt the parser to the real HTML, and close the 12-15 act corpus.
 
-M0 (Day 1 scaffolding) is complete except #22 (`.gitattributes`, PR #28 open).
+M0 (Day 1 scaffolding) is complete.
 
 ## Done
 
@@ -17,20 +17,22 @@ M0 (Day 1 scaffolding) is complete except #22 (`.gitattributes`, PR #28 open).
 |---|---|
 | #1 Day 1: repository scaffolding | PR #20 |
 | #21 PROJECT_CONTEXT.md + docs/CODEMAP.md | PR #26 |
-| robots.txt policy: 4xx except 429 allowed (ADR 0003), part of #2 | PR #27 |
+| #22 Normalize line endings (`.gitattributes`) | PR #28 |
+| #2 Inspect the normogram robots.txt and decide the policy (ADR 0003). Read once on 2026-12-21: **HTTP 404**, no redirect, which means allow-all | PRs #27, #30 |
+| docs/STATUS.md (no issue) | PR #29 |
 
 ## In progress
 
 | Item | State |
 |---|---|
-| #22 Normalize line endings | PR #28 open, up to date with `main`, CI green; waiting for merge |
-| #2 Inspect the normogram robots.txt | Read once on 2026-12-21 (1 GET, no redirects): **HTTP 404**, standard IIS "file not found" page, no block markers. Under ADR 0003 this means allow-all. Gabriel decided how to handle redirects (follow up to 5, same server only; otherwise stop); implemented in its own PR, which closes #2 |
+| #8 Verify corpus URLs by hand | 2 verified by Gabriel (2275 de 2023, 948 de 2026; `url_to_verify: false`). Stays open for the acts still to be added (#7) |
+| #3 Inspect real pages | Plan for the 2 verified pages to be approved by Gabriel; nothing downloaded yet |
 
 ## Pending
 
 | Milestone | Issues |
 |---|---|
-| M1 Real HTML & corpus | #3 Inspect 5-8 real pages · #4 Adapt ParseConfig and regexes · #5 Plain-text editorial notes · #6 Quoted text and annexes · #7 Close the corpus list · #8 Verify corpus URLs by hand |
+| M1 Real HTML & corpus | #4 Adapt ParseConfig and regexes · #5 Plain-text editorial notes · #6 Quoted text and annexes · #7 Close the corpus list |
 | M2 Gold annotations | #9 Annotation guide open questions · #10 Gold set format · #11 Annotate by hand · #12 Freeze the evaluation set |
 | M3 Rules extractor | #13 Rules-based extractor · #14 Evaluation metrics |
 | M4 LLM extractor & comparison | #15 LLM-assisted extractor · #16 Compare extractors |
@@ -40,10 +42,15 @@ M0 (Day 1 scaffolding) is complete except #22 (`.gitattributes`, PR #28 open).
 Also open: Dependabot PRs #23 (`actions/checkout` 4 → 7), #24 (`astral-sh/setup-uv` 6 → 7),
 #25 (Python dependency group).
 
+## Decisions made
+
+- **Site published on GitHub Pages** (#18, milestone M5). Only decided: no workflow or site yet.
+- **robots.txt policy** (ADR 0003), including redirects: up to 5, same server only, never from
+  `https` down to `http`.
+
 ## Decisions pending (need Gabriel)
 
-1. **Verify the corpus URLs by hand** (#8): none verified yet. #3 (inspect real pages) waits for
-   Gabriel's confirmation.
+1. **Approve the inspection plan** of the 2 verified pages (#3) before any download.
 2. **Corpus list of 12-15 acts** (#7).
 3. **Annotation guide open questions** (#9): MODIFICA vs SUSTITUYE for "quedará así", generic
    repeal clauses, annexes, deferred dates, self-changes.
@@ -59,7 +66,7 @@ Also open: Dependabot PRs #23 (`actions/checkout` 4 → 7), #24 (`astral-sh/setu
   own articles; today only flagged as `-dupN`.
 - **Parser only tested on synthetic HTML**: real structure, encoding and annexes are unknown (see
   the `TODO(real-html)` block in `src/hrct/parse.py`).
-- **Corpus not closed** (#7): 2 of 12-15 acts, both `url_to_verify: true`.
+- **Corpus not closed** (#7): 2 of 12-15 acts, both with a verified URL.
 - **No direct tests** for `corpus.py` and `cli.py` (see docs/CODEMAP.md).
 - **Strict branch protection**: after each merge, other open PRs fall behind `main` and need
   "Update branch" before merging.
