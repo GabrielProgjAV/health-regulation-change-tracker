@@ -106,6 +106,7 @@ class Capture(_Frozen):
     content_length: int | None = Field(default=None, ge=0)
     status: CaptureStatus
     reasons: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)  # worth a human look; allowed when VALID
     attempts: int = Field(default=1, ge=1)
     raw_path: str | None = None  # relative to the data dir, POSIX separators
     title: str | None = None

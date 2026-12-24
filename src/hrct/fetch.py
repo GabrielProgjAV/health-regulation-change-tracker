@@ -301,7 +301,8 @@ class Fetcher:
         result = self._get_with_retries(url)
         capture = self._record(act, result)
         if capture.status is CaptureStatus.VALID:
-            return FetchResult(act.id, url, FetchOutcome.DOWNLOADED, "valid capture", capture)
+            message = "; ".join(["valid capture", *(f"WARNING: {w}" for w in capture.warnings)])
+            return FetchResult(act.id, url, FetchOutcome.DOWNLOADED, message, capture)
         message = (
             f"capture marked {capture.status}: {'; '.join(capture.reasons)}. "
             "The previous valid capture (if any) is kept."
@@ -449,6 +450,7 @@ class Fetcher:
             content_length=len(body),
             status=check.status,
             reasons=reasons,
+            warnings=list(check.warnings),
             attempts=result.attempts,
             raw_path=raw_path,
             title=check.title,

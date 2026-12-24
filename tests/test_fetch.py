@@ -383,3 +383,16 @@ def test_network_error_is_recorded_and_run_continues(mock, make_fetcher, fixture
     captures = read_captures(tmp_path / "manifest.jsonl")
     assert [c.status for c in captures] == [CaptureStatus.INVALID, CaptureStatus.INVALID]
     assert captures[0].http_status is None
+
+
+def test_capture_warnings_are_recorded_and_shown(mock, make_fetcher, fixture_act, tmp_path):
+    page = PAGE.replace(b"rige a partir de su publicaci", b"se publica en la publicaci")
+    assert page != PAGE
+    mock.get("/robots.txt").respond(200, text=ROBOTS_ALLOW)
+    mock.get(PAGE_PATH).respond(200, content=page)
+
+    result = make_fetcher().run([fixture_act], execute=True)[0]
+
+    assert result.outcome is FetchOutcome.DOWNLOADED
+    assert "WARNING: no article deals with the act's own entry into force" in result.message
+    assert read_captures(tmp_path / "manifest.jsonl")[0].warnings == list(result.capture.warnings)

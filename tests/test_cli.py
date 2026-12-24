@@ -1,0 +1,107 @@
+"""CLI tests for ``hrct parse``. No network: captures are written by hand to a temp dir."""
+
+import hashlib
+from datetime import UTC, datetime
+
+import pytest
+import yaml
+from typer.testing import CliRunner
+
+from hrct.cli import app
+from hrct.manifest import append_capture
+from hrct.models import Capture, CaptureStatus
+from tests.conftest import load_fixture
+
+GOOD = load_fixture("act_basic.html")
+# Same fictional act, but article 1 cites an own article that is not on the page.
+CITES_MISSING = GOOD.replace(
+    b"servir de fixture.", "cumplir el artículo 9 de la presente resolución.".encode()
+)
+NO_START = GOOD.replace(b"rige a partir de su publicaci", b"se publica en la publicaci")
+
+
+@pytest.fixture
+def workspace(tmp_path, fixture_act):
+    """Returns (record, run, blocks_path). Captures are always recorded as VALID."""
+    corpus = tmp_path / "corpus.yaml"
+    corpus.write_text(
+        yaml.safe_dump({"acts": [fixture_act.model_dump(mode="json")]}), encoding="utf-8"
+    )
+    data = tmp_path / "data"
+
+    def record(body: bytes, day: int) -> None:
+        raw_path = f"raw/{day}.html"
+        (data / "raw").mkdir(parents=True, exist_ok=True)
+        (data / raw_path).write_bytes(body)
+        append_capture(
+            data / "manifest.jsonl",
+            Capture(
+                act_id=fixture_act.id,
+                url=fixture_act.source_url,
+                captured_at=datetime(2099, 1, day, tzinfo=UTC),
+                http_status=200,
+                content_sha256=hashlib.sha256(body).hexdigest(),
+                status=CaptureStatus.VALID,
+                raw_path=raw_path,
+            ),
+        )
+
+    def run():
+        args = ["parse", "--corpus", str(corpus), "--data-dir", str(data)]
+        return CliRunner().invoke(app, args)
+
+    return record, run, data / "blocks" / f"{fixture_act.id}.jsonl"
+
+
+def test_fixture_variants_really_differ():
+    assert len({GOOD, CITES_MISSING, NO_START}) == 3
+
+
+def test_valid_capture_is_parsed(workspace):
+    record, run, blocks = workspace
+    record(GOOD, 1)
+    result = run()
+    assert result.exit_code == 0, result.output
+    assert blocks.is_file()
+    assert "entry into force" not in result.output
+
+
+def test_old_valid_status_is_not_trusted(workspace):
+    record, run, blocks = workspace
+    record(CITES_MISSING, 1)
+    blocks.parent.mkdir(parents=True)
+    blocks.write_text("left over from an older run", encoding="utf-8")
+
+    result = run()
+
+    assert result.exit_code == 1
+    assert "INSUFFICIENT_COVERAGE (cobertura insuficiente)" in result.output
+    assert "capture is INCOMPLETE" in result.output
+    assert "cites article 9" in result.output
+    assert not blocks.exists()  # nothing to extract from
+
+
+def test_falls_back_to_an_older_capture_that_is_still_valid(workspace):
+    record, run, blocks = workspace
+    record(GOOD, 1)
+    record(CITES_MISSING, 2)
+    result = run()
+    assert result.exit_code == 0, result.output
+    assert "newer capture is INCOMPLETE; using 2099-01-01" in result.output
+    assert "servir de fixture" in blocks.read_text(encoding="utf-8")
+
+
+def test_missing_entry_into_force_is_shown_but_still_parsed(workspace):
+    record, run, blocks = workspace
+    record(NO_START, 1)
+    result = run()
+    assert result.exit_code == 0, result.output
+    assert "WARNING: no article deals with the act's own entry into force" in result.output
+    assert blocks.is_file()
+
+
+def test_act_without_captures(workspace):
+    _, run, _ = workspace
+    result = run()
+    assert result.exit_code == 1
+    assert "no valid capture available" in result.output

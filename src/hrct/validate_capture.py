@@ -14,7 +14,11 @@ INCOMPLETE  document does not end with </html>, content container not found, zer
             23 de la presente resolución") beyond the last one on the page, body text much
             shorter than the previous VALID capture of the same act.
 
-Known limits: a page that drops its last articles is only noticed if the act cites one of
+Warnings do not change the status: no article deals with the act's own entry into force. That
+is usually the last article, so its absence suggests a cut page. This only looks for wording;
+it never says whether an act is in force (ADR 0001).
+
+Known limits: a page that drops its last articles is only INCOMPLETE if the act cites one of
 them; an act that quotes whole articles of another act may be rejected by mistake.
 
 TODO(real-html): collect the exact wording of real error / maintenance / blocking pages.
@@ -78,6 +82,17 @@ OWN_CITATION_RE = re.compile(
 )
 # Quoted text may belong to another act, whose "presente resolución" is not this one.
 _QUOTED_RE = re.compile(r"[\"“][^\"“”]*(?:[\"”]|$)")
+_OWN_ACT = r"(?:resoluci[óo]n|decreto|ley|circular|acto\s+administrativo)"
+_TAKES_EFFECT = (
+    r"\b(?:rige|regir[áa]|entrar?[áa]?\s+en\s+(?:vigencia|vigor)|surt(?:e|ir[áa])\s+efectos)\b"
+)
+# "La presente resolución rige a partir de..." anywhere in an article
+_OWN_START_RE = re.compile(
+    rf"\b(?:presente|est[ea])\s+{_OWN_ACT}\b[^.]{{0,200}}?{_TAKES_EFFECT}", re.IGNORECASE
+)
+# "ARTÍCULO 9o. VIGENCIA Y DEROGATORIAS. Rige a partir de...": the title plus the wording
+_START_TITLE_RE = re.compile(r"^art[íi]culo\s+\S+\s+[^.]*\bvigencia\b[^.]*\.", re.IGNORECASE)
+_TAKES_EFFECT_RE = re.compile(_TAKES_EFFECT, re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -87,6 +102,7 @@ class CaptureCheck:
     title: str | None = None
     article_count: int = 0
     body_text_length: int = 0
+    warnings: tuple[str, ...] = ()
 
 
 def validate_capture(
@@ -164,6 +180,7 @@ def validate_capture(
         title=parsed.title,
         article_count=parsed.article_count,
         body_text_length=parsed.body_text_length,
+        warnings=_missing_entry_into_force(parsed),
     )
 
 
@@ -210,3 +227,19 @@ def _missing_cited_articles(parsed: ParseResult) -> list[str]:
         f"{block_id} cites article {number} of this same act, but the last article found is {last}"
         for number, block_id in sorted(missing.items())
     ]
+
+
+def _missing_entry_into_force(parsed: ParseResult) -> tuple[str, ...]:
+    articles: dict[str, list[str]] = {}
+    for block in parsed.body_blocks:
+        if block.unit.article:
+            text = _QUOTED_RE.sub(" ", block.text_normalized)
+            articles.setdefault(block.unit.article, []).append(text)
+    if not articles:
+        return ()  # already INCOMPLETE: zero articles found
+    for texts in articles.values():
+        if any(_OWN_START_RE.search(text) for text in texts):
+            return ()
+        if _START_TITLE_RE.match(texts[0]) and any(_TAKES_EFFECT_RE.search(t) for t in texts):
+            return ()
+    return ("no article deals with the act's own entry into force; is the last part missing?",)
