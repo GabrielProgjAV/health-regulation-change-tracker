@@ -17,7 +17,7 @@ acts:
     year: 2023
     issuer: Ministerio de Salud y Protección Social
     source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2275_2023.htm
-    url_to_verify: true
+    url_to_verify: false
 
   - id: co-minsalud-res-948-2026
     act_type: RESOLUCION
@@ -25,7 +25,7 @@ acts:
     year: 2026
     issuer: Ministerio de Salud y Protección Social
     source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0948_2026.htm
-    url_to_verify: true
+    url_to_verify: false
 
   # TODO(gabriel): add the remaining 10-13 acts of the corpus here, one entry per act,
   # each with url_to_verify: true until its URL has been checked by hand.
