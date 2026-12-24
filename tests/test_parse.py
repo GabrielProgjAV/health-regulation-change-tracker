@@ -377,3 +377,58 @@ def test_new_text_in_the_same_paragraph_as_its_introduction_is_reported():
     result = _page(INTRO + f" “{LINK_5} Texto citado”.", LAST)
     assert result.quoted_blocks == []
     assert any("shares a paragraph" in w for w in result.warnings)
+
+
+# --------------------------------------------------- text given by another act (notes)
+
+GIVEN = "&lt;{unit} modificado por el artículo 1o de la Resolución número 9002 de 2099&gt;"
+
+
+def _given(result):
+    return [b.block_id.split("/", 1)[1] for b in result.body_blocks if b.text_from]
+
+
+def test_amended_article_names_the_act_that_gave_its_text(basic):
+    [block] = [b for b in basic.body_blocks if b.text_from]
+    assert block.unit.article == "3"
+    assert (block.text_from.act, block.text_from.article) == ("res-9002-2099", "1")
+    assert block not in basic.extraction_blocks
+    # "<Resolución derogada por...>" gives no text, and no note becomes evidence.
+    assert not any(b.text_from for b in basic.note_blocks)
+
+
+def test_note_about_an_article_marks_all_of_it_and_nothing_else():
+    note = GIVEN.format(unit="Artículo")
+    result = _page(
+        _anchor("1", "ARTÍCULO 1o.") + f" {note} Texto.", "a. Literal.", "PARÁGRAFO. Texto.", LAST
+    )
+    assert _given(result) == ["art-1/p-1", "art-1/lit-a/p-1", "art-1/par-unnumbered/p-1"]
+
+
+def test_note_about_a_part_marks_only_that_part():
+    note = GIVEN.format(unit="Parágrafo")
+    result = _page(
+        _anchor("1", "ARTÍCULO 1o.") + " Texto.", f"PARÁGRAFO 1o. {note} Texto.", "a. Literal.",
+        "PARÁGRAFO 2o. Texto propio.", LAST,
+    )  # fmt: skip
+    assert _given(result) == ["art-1/par-1/p-1", "art-1/par-1/lit-a/p-1"]
+
+
+def test_note_about_an_unclear_part_marks_the_whole_article():
+    note = GIVEN.format(unit="Inciso")
+    result = _page(_anchor("1", "ARTÍCULO 1o.") + " Texto.", f"{note} Inciso.", LAST)
+    assert _given(result) == ["art-1/p-1", "art-1/p-2"]
+
+
+@pytest.mark.parametrize(
+    "note",
+    [
+        "&lt;Artículo modificado. El nuevo texto es el siguiente:&gt;",
+        "&lt;Artículo modificado por la Resolución 9002 de 2099 y el Decreto 9003 de 2099&gt;",
+    ],
+)
+def test_source_act_is_not_guessed(note):
+    result = _page(_anchor("1", "ARTÍCULO 1o.") + f" {note} Texto.", LAST)
+    [block] = [b for b in result.body_blocks if b.text_from]
+    assert (block.text_from.act, block.text_from.article) == (None, None)
+    assert any("cannot tell which act" in w for w in result.warnings)

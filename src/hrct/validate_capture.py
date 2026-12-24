@@ -219,7 +219,7 @@ def _missing_cited_articles(parsed: ParseResult) -> list[str]:
     if not last:
         return []
     missing: dict[int, str] = {}
-    for block in parsed.extraction_blocks:
+    for block in parsed.unquoted_blocks:
         for citation in OWN_CITATION_RE.finditer(_QUOTED_RE.sub(" ", block.text_normalized)):
             for number in map(int, re.findall(r"\d+", citation["numbers"])):
                 if number > last:
@@ -232,7 +232,7 @@ def _missing_cited_articles(parsed: ParseResult) -> list[str]:
 
 def _missing_entry_into_force(parsed: ParseResult) -> tuple[str, ...]:
     articles: dict[str, list[str]] = {}
-    for block in parsed.extraction_blocks:
+    for block in parsed.unquoted_blocks:
         if block.unit.article:
             text = _QUOTED_RE.sub(" ", block.text_normalized)
             articles.setdefault(block.unit.article, []).append(text)
