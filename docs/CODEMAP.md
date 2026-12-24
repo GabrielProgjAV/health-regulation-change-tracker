@@ -98,6 +98,7 @@ Depends on: `models`. Tests: none yet.
 Polite, cache-first downloader: dry run by default, robots.txt, rate limit, backoff, cache of the
 last VALID body, manifest and raw archive.
 - `PROJECT_URL`, `DEFAULT_USER_AGENT` — identifiable User-Agent with the repository link.
+- `MAX_ROBOTS_REDIRECTS` — 5: redirects of robots.txt followed before stopping (ADR 0003).
 - `FetchConfig` — data dir, user agent, timeout, rate limit, retries, backoff, size ratio;
   properties `cache_dir`, `raw_dir`, `manifest_path`.
 - `FetchOutcome` — enum of results (`WOULD_DOWNLOAD`, `WOULD_USE_CACHE`, `CACHED`, `DOWNLOADED`,
@@ -107,7 +108,8 @@ last VALID body, manifest and raw archive.
 - `DiskCache` — last VALID body per URL keyed by sha256(url): `key`, `body_path`, `meta_path`,
   `has`, `read`, `write`.
 - `RobotsVerdict` — enum `ALLOWED | DISALLOWED | UNREADABLE`. Policy (ADR 0003): 200 → robots
-  rules; 4xx except 429 → `ALLOWED`; 429, 5xx, 3xx, network error or HTML → `UNREADABLE`.
+  rules; 4xx except 429 → `ALLOWED`; 429, 5xx, network error or HTML → `UNREADABLE`; redirects
+  followed only within the same server and never from https to http.
 - `Fetcher` — `run(acts, execute=False, ...)`, `plan(act, ...)` (no network),
   `fetch_act(act, ...)`, `robots_verdict(url)` → `(RobotsVerdict, detail)` (robots.txt read once per
   host), `close()`; usable as a context manager.

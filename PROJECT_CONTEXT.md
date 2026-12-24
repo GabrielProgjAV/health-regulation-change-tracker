@@ -76,15 +76,6 @@ uv run hrct parse --html tests/fixtures/act_basic.html --act-id co-minsalud-res-
 Layout: `src/hrct/` (code, see [docs/CODEMAP.md](docs/CODEMAP.md)), `tests/` (+ synthetic
 fixtures), `corpus.yaml`, `data/manifest.jsonl`, `docs/adr/`, `docs/annotation-guide.md`.
 
-## Current state and open TODOs
+## Current state
 
-- Day 1 done: models, normalization, polite fetcher, parser + capture validation against
-  synthetic fixtures, CLI, tests, CI.
-- `TODO(real-html)` block in `src/hrct/parse.py`: the real normogram HTML has not been inspected.
-  Biggest risk: editorial notes in plain text (no markup) would leak into BODY.
-- robots.txt policy decided ([ADR 0003](docs/adr/0003-robots-txt-policy.md)): 404 and other 4xx
-  (except 429) are allowed; 429, 5xx, redirects, network errors or HTML instead of a robots file
-  stop fetching. Issue #2 stays open: the real normogram robots.txt has not been read yet.
-- Corpus has 2 of 12-15 acts, both `url_to_verify: true`.
-- Open questions in `docs/annotation-guide.md`.
-- Roadmap: GitHub milestones M0-M6.
+See [docs/STATUS.md](docs/STATUS.md): current milestone, tasks, pending decisions and risks.

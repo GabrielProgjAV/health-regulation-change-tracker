@@ -1,7 +1,8 @@
 # CLAUDE.md — rules for agents
 
-What the project is, its design principles, scope, stack, commands and current state:
+What the project is, its design principles, scope, stack and commands:
 **[PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)** (source of truth; read it before working).
+Current state, pending decisions and risks: [docs/STATUS.md](docs/STATUS.md).
 
 ## How to find code
 
@@ -32,4 +33,6 @@ What the project is, its design principles, scope, stack, commands and current s
 - PR uses the template, links the issue with `Closes #N` (or `Refs #N` if it only covers part),
   and runs ruff + pytest locally first.
 - Squash merge, done by Gabriel after review. Branch deleted on merge.
+- When a task (issue / PR) is closed, update [docs/STATUS.md](docs/STATUS.md) (done / in progress /
+  pending, decisions, risks).
 - Roadmap: milestones M0-M6 and labels `type:*`, `area:*`, `needs-decision`, `blocked`.
