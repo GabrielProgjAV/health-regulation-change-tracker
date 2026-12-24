@@ -32,14 +32,17 @@ robots file". Major crawlers (e.g. Google) handle it like a 5xx.
 | `429` | `UNREADABLE` | the act is skipped; a human decides |
 | `5xx` | `UNREADABLE` | the act is skipped; a human decides |
 | redirect within the same server, up to 5 in a row | that of the final answer | followed; each hop is one request and respects the rate limit |
-| redirect to another server, or a 6th redirect | `UNREADABLE` | not followed; the act is skipped; a human decides |
+| redirect to another server, from `https` down to `http`, or a 6th redirect | `UNREADABLE` | not followed; the act is skipped; a human decides |
 | other `3xx`, or a redirect without a usable `Location` | `UNREADABLE` | the act is skipped; a human decides |
 | network error / timeout | `UNREADABLE` | the act is skipped; a human decides |
 | `200` with an HTML page instead of a robots file | `UNREADABLE` | the act is skipped; a human decides |
 
 "Same server" means the same host and port, where the default ports of `http` and `https` count as
-the same one (so `http://host` → `https://host` is followed, and so is the reverse). A subdomain or
-an explicit different port is another server. The final file applies to the original host.
+the same one, so `http://host` → `https://host` is followed. A subdomain or an explicit different
+port is another server. The final file applies to the original host.
+
+`https` → `http` always stops, even on the same host and at any hop: over plain HTTP anyone on the
+network path could alter the file that grants permission.
 
 This only concerns robots.txt: redirects of *pages* are still not followed.
 
@@ -53,9 +56,9 @@ default, the `url_to_verify` guard, and no attempt to get around any block.
 - Positive: anything that looks like an overloaded or failing server still stops the run.
 - Negative: 401/403 on robots.txt also means allow-all (as in the RFC). Python's
   `urllib.robotparser` treats them as disallow-all instead; we deliberately do not follow it.
-- Negative: stricter than the RFC in two cases. We do not follow redirects to another host (we do
-  not want a different site to grant us permission), and beyond five redirects we stop instead of
-  assuming allow-all.
+- Negative: stricter than the RFC in three cases. We do not follow redirects to another host (we do
+  not want a different site to grant us permission) nor from `https` to `http`, and beyond five
+  redirects we stop instead of assuming allow-all.
 - Tests: `tests/test_fetch.py` covers 404/410/401/403/400 (allowed), 429/500/503/HTML/connect
-  error/timeout (stopped), and redirects (same server, other server, five vs. six, final status),
-  all mocked with respx.
+  error/timeout (stopped), and redirects (same server, other server, http/https both ways, five vs.
+  six, final status), all mocked with respx.

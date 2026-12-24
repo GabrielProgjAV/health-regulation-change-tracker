@@ -300,6 +300,31 @@ def test_robots_redirect_from_http_to_https_on_same_host_is_followed(mock, make_
     assert secure.call_count == 1
 
 
+def test_robots_redirect_from_https_to_http_stops(mock, make_fetcher, fixture_act):
+    insecure_url = BASE.replace("https://", "http://") + "/robots.txt"
+    mock.get("/robots.txt").mock(return_value=_redirect(insecure_url))
+    insecure = mock.get(insecure_url).respond(200, text=ROBOTS_ALLOW)
+    page = mock.get(PAGE_PATH).respond(200, content=PAGE)
+
+    results = make_fetcher().run([fixture_act], execute=True)
+
+    assert results[0].outcome is FetchOutcome.SKIPPED_ROBOTS_UNREADABLE
+    assert "from https down to http" in results[0].message
+    assert (insecure.call_count, page.call_count) == (0, 0)
+
+
+def test_robots_downgrade_is_checked_on_every_hop(mock, make_fetcher):
+    http_base = BASE.replace("https://", "http://")
+    mock.get(f"{http_base}/robots.txt").mock(return_value=_redirect(f"{BASE}/robots.txt"))
+    mock.get("/robots.txt").mock(return_value=_redirect(f"{http_base}/other.txt"))
+
+    verdict, detail = make_fetcher().robots_verdict(http_base + PAGE_PATH)  # http, https, http
+
+    assert verdict is RobotsVerdict.UNREADABLE
+    assert "from https down to http" in detail
+    assert mock.calls.call_count == 2
+
+
 @pytest.mark.parametrize(
     "location",
     [

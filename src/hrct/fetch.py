@@ -8,7 +8,8 @@ Guarantees:
   - 4xx except 429 (404, 401, 403, 410...): "unavailable", treated as allow-all,
     as in RFC 9309.
   - Redirects: up to 5 are followed, only within the same server, and the final
-    answer is judged by these same rules. A 6th redirect or another server stops.
+    answer is judged by these same rules. A 6th redirect, another server, or going
+    from https down to http stops.
   - 429, 5xx, network error, or HTML instead of a robots file: NOT taken as
     permission; the act is skipped and a human has to decide.
 - One request every ``min_interval_s`` seconds (default 5), raised to the
@@ -349,6 +350,8 @@ class Fetcher:
             hop = f"{robots_url} redirects (HTTP {response.status_code}) to {target}"
             if not _same_server(httpx.URL(origin), target):
                 return _RobotsFile(None, f"{hop}, on another server; not followed")
+            if httpx.URL(robots_url).scheme == "https" and target.scheme == "http":
+                return _RobotsFile(None, f"{hop}, from https down to http; not followed")
             if redirects == MAX_ROBOTS_REDIRECTS:
                 return _RobotsFile(None, f"{hop}; more than {MAX_ROBOTS_REDIRECTS} redirects")
             log.info(hop)

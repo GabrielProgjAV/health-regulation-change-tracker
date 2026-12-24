@@ -109,7 +109,7 @@ last VALID body, manifest and raw archive.
   `has`, `read`, `write`.
 - `RobotsVerdict` — enum `ALLOWED | DISALLOWED | UNREADABLE`. Policy (ADR 0003): 200 → robots
   rules; 4xx except 429 → `ALLOWED`; 429, 5xx, network error or HTML → `UNREADABLE`; redirects
-  followed only within the same server.
+  followed only within the same server and never from https to http.
 - `Fetcher` — `run(acts, execute=False, ...)`, `plan(act, ...)` (no network),
   `fetch_act(act, ...)`, `robots_verdict(url)` → `(RobotsVerdict, detail)` (robots.txt read once per
   host), `close()`; usable as a context manager.
