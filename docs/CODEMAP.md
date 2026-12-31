@@ -73,6 +73,9 @@ normogram pages (see its docstring and `TODO(real-html)`).
   `extraction_blocks` (the only ones an extractor may read), `article_count`, `body_text_length`.
 - `parse_html(html, act_id, config=DEFAULT_CONFIG)` — split a page into BODY / EDITORIAL_NOTE /
   NEEDS_REVIEW blocks with structure-based (text-independent) ids.
+- `decode_html(html)` — text and number of replaced characters. Bytes never reach BeautifulSoup, which
+  guesses the encoding and on Windows can lose the rest of the page.
+- `replaced_bytes_warning(count)` — the warning shown for them.
 - `find_title(soup, config=DEFAULT_CONFIG)` — first non-empty title selector match, else `<title>`.
 
 Depends on: `models`, `normalize`. Tests: `tests/test_parse.py` (`find_title` indirectly).

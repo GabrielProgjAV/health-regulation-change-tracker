@@ -14,9 +14,9 @@ INCOMPLETE  document does not end with </html>, content container not found, zer
             23 de la presente resolución") beyond the last one on the page, body text much
             shorter than the previous VALID capture of the same act.
 
-Warnings do not change the status: no article deals with the act's own entry into force. That
-is usually the last article, so its absence suggests a cut page. This only looks for wording;
-it never says whether an act is in force (ADR 0001).
+Warnings do not change the status: characters that are not valid UTF-8, or no article that deals
+with the act's own entry into force. That is usually the last article, so its absence suggests a
+cut page. This only looks for wording; it never says whether an act is in force (ADR 0001).
 
 Known limits: a page that drops its last articles is only INCOMPLETE if the act cites one of
 them. Text quoted for another act (``Block.quoted``) says nothing about this one: its citations
@@ -33,7 +33,14 @@ from bs4 import BeautifulSoup
 
 from hrct.models import CaptureStatus, LegalAct
 from hrct.normalize import normalize_text
-from hrct.parse import DEFAULT_CONFIG, ParseConfig, ParseResult, parse_html
+from hrct.parse import (
+    DEFAULT_CONFIG,
+    ParseConfig,
+    ParseResult,
+    decode_html,
+    parse_html,
+    replaced_bytes_warning,
+)
 
 DEFAULT_MIN_LENGTH_RATIO = 0.5
 PLACEHOLDER_ACT_ID = "co-unknown-res-0-0000"
@@ -136,7 +143,8 @@ def validate_capture(
     if not lowered.rstrip().endswith(b"</html>"):
         incomplete.append("document does not end with </html> (possibly truncated)")
 
-    soup = BeautifulSoup(raw, "lxml")
+    text, replaced = decode_html(raw)
+    soup = BeautifulSoup(text, "lxml")
     headings = [soup.title, *soup.find_all(["h1", "h2"])]
     heading_text = " | ".join(
         normalize_text(h.get_text(" ")).casefold() for h in headings if h is not None
@@ -181,7 +189,10 @@ def validate_capture(
         title=parsed.title,
         article_count=parsed.article_count,
         body_text_length=parsed.body_text_length,
-        warnings=_missing_entry_into_force(parsed),
+        warnings=(
+            *((replaced_bytes_warning(replaced),) if replaced else ()),
+            *_missing_entry_into_force(parsed),
+        ),
     )
 
 

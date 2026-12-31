@@ -1,6 +1,6 @@
 # Project status
 
-> Updated: 2026-12-24. Update this file every time a task (issue / PR) is closed.
+> Updated: 2026-12-31. Update this file every time a task (issue / PR) is closed.
 > Source of truth for tasks: [GitHub issues](https://github.com/GabrielProgjAV/health-regulation-change-tracker/issues)
 > and [milestones](https://github.com/GabrielProgjAV/health-regulation-change-tracker/milestones).
 
@@ -32,6 +32,7 @@ M0 (Day 1 scaffolding) is complete.
 | Acts published incomplete (ADR 0004): `hrct parse` validates again, "cobertura insuficiente", entry-into-force warning | PR #34 |
 | 8 acts with verified URLs added to the corpus (10 in total) | PR #35 |
 | P1: text quoted for another act (part of #6, ADR 0005) | PR #36 |
+| P2: text given by another act (part of #5, ADR 0002) and list of changes to review (ADR 0005) | PR #38 |
 
 ## In progress
 
@@ -39,7 +40,7 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| P2: text given by another act (#5, ADR 0002) and list of changes to review (ADR 0005) | PR open |
+| Bug: text lost on Windows after bytes that are not UTF-8 (Res. 1884 de 2024: 116 of 282 BODY blocks); CI also on Windows | PR open |
 | P3: warnings for images and for annexes that are not on the page (#6) | After P2 |
 | #4 Long acts split in parts | Not seen yet |
 
@@ -90,6 +91,10 @@ M0 (Day 1 scaffolding) is complete.
   download 558 and 1884 again, because the cache only holds pages that were VALID that day.
 - **Editorial notes in plain text** (#5): confirmed on real pages. Detected by their `<...>` text;
   a note written without `<` would still leak into BODY (ADR 0002).
+- **Text lost while reading a page**: nothing compares yet the text we read with the text of the HTML.
+  Before this was fixed, a page cut by more than half was VALID. A check is proposed, to be approved.
+- **Damaged characters in the source**: 14 in the annex of Res. 1884 de 2024. They are shown as U+FFFD; we
+  do not guess what they were.
 - **Consolidated text**: the normogram shows articles as amended by later acts. They are marked only if a
   recognised note says so; an amended article without that note would pass as original.
 - **Note boxes are empty in the HTML**: the text before an amendment may be there, but we cannot see it.

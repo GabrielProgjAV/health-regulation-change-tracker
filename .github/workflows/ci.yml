@@ -8,8 +8,12 @@ permissions:
   contents: read
 
 jobs:
-  lint-and-test:
-    runs-on: ubuntu-latest
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
 
@@ -29,3 +33,12 @@ jobs:
 
       - name: Pytest (no network)
         run: uv run pytest
+
+  # The only check that the branch protection requires: green only if every system is.
+  lint-and-test:
+    needs: checks
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every system passed
+        run: test "${{ needs.checks.result }}" = "success"
