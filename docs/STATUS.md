@@ -33,6 +33,7 @@ M0 (Day 1 scaffolding) is complete.
 | 8 acts with verified URLs added to the corpus (10 in total) | PR #35 |
 | P1: text quoted for another act (part of #6, ADR 0005) | PR #36 |
 | P2: text given by another act (part of #5, ADR 0002) and list of changes to review (ADR 0005) | PR #38 |
+| Bug: text lost on Windows after bytes that are not UTF-8 (Res. 1884 de 2024: 116 of 282 BODY blocks); CI also on Windows | PR #39 |
 
 ## In progress
 
@@ -40,8 +41,7 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Bug: text lost on Windows after bytes that are not UTF-8 (Res. 1884 de 2024: 116 of 282 BODY blocks); CI also on Windows | PR open |
-| P3: warnings for images and for annexes that are not on the page (#6) | After P2 |
+| P3: warnings for images and for annexes that are not on the page (#6) | PR open |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
@@ -67,6 +67,8 @@ M0 (Day 1 scaffolding) is complete.
 - **Labels** (ADR 0001, 0004): two separate facts per act, changes received and coverage. The model
   changes in M3.
 - **Text quoted for another act** (ADR 0005): kept and marked, never read as the act's own.
+- **Images and annexes that are not on the page**: a warning, not INCOMPLETE, because the articles are
+  complete.
 - **Note boxes filled by JavaScript** (`.js` files): not downloaded for now.
 
 ## Decisions pending (need Gabriel)
@@ -102,8 +104,8 @@ M0 (Day 1 scaffolding) is complete.
   marked as quoted too (ADR 0005).
 - **Repeals not credited yet**: those of article 20 of Res. 2335 de 2023 are in the review list until
   question 6 of the annotation guide is decided (#9). The demo cannot show them as events before that.
-- **Content only in images**: the field tables of the annex of Res. 1886 de 2024 are 10 images; the parser
-  drops them without a warning.
+- **Content we do not have**: 10 images in the annex of Res. 1886 de 2024, and 7 annexes of Res. 948 de
+  2026, 2284 and 2335 de 2023 that are only a link or a reference. `hrct parse` warns about them.
 - **Parser based on 10 real pages**: long acts split in parts, spelled-out headings and other note
   wordings are unknown (see `TODO(real-html)` in `src/hrct/parse.py`).
 - **Corpus not closed** (#7): 10 of 12-15 acts, all with a verified URL.

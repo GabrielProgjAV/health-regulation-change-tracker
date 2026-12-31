@@ -460,3 +460,31 @@ def test_valid_bytes_and_text_give_the_same_blocks_without_a_warning():
 
 def test_replacement_characters_already_in_the_page_are_not_counted():
     assert decode_html("\ufeffcaf\ufffd".encode() + b"\x81") == ("caf\ufffd\ufffd", 1)
+
+
+# ------------------------------------------------ content that is not in the HTML text
+
+
+def test_images_are_reported_with_their_unit_but_icons_are_not():
+    icon = '<div class="ir-arriba"><a href="#top"><img src="arrow.gif"></a></div>'
+    image = '<img src="tabla_ficticia.gif">'
+    result = _page(
+        _anchor("1", "ARTÍCULO 1o.") + f" Texto. {icon}", LAST,
+        _anchor("ANEXO 1", "ANEXO 1."), "La tabla es la siguiente:", image, f"{image}{image}",
+    )  # fmt: skip
+    found = [w for w in result.warnings if "image" in w]
+    assert found == ["3 image(s) in annex-1 are not read; their content is unknown"]
+
+
+@pytest.mark.parametrize(
+    ("note", "missing"),
+    [
+        ("&lt;Anexo publicado en el Diario Oficial&gt;", True),
+        ("&lt;Anexo sustituido por el ANEXO 1 publicado en la Resolución 9002 de 2099&gt;", True),
+        ("&lt;Anexo modificado por la Resolución 9002 de 2099. El nuevo texto es:&gt;", False),
+        ("&lt;Resolución derogada por el artículo 7 de la Resolución 9003 de 2099&gt;", False),
+    ],
+)
+def test_annex_that_is_not_on_the_page_is_reported(note, missing):
+    result = _page(LAST, _anchor("ANEXO 1", "ANEXO 1."), note)
+    assert any("annex-1 is not on the page" in w for w in result.warnings) is missing
