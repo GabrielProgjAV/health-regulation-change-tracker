@@ -11,6 +11,9 @@ Finding out what happened to a single act means reading several of them. This pr
 14 resolutions on health service records (RIPS), electronic invoicing and related billing rules, and links every
 change to its source.
 
+It shows **34 changes in 14 acts**: 23 come from the captured pages and 11 were added by hand from an official PDF
+([why](#what-i-found-in-the-source)).
+
 ### [See the demo](https://gabrielprogjav.github.io/health-regulation-change-tracker/) (in Spanish)
 
 [![Timeline of Resolución 2275 de 2023: two amendments in 2024 and a repeal in 2026](docs/img/demo.png)](https://gabrielprogjav.github.io/health-regulation-change-tracker/)
@@ -58,13 +61,13 @@ The acts used to write the rules, so a good score is expected here.
 
 ## What I found in the source
 
-The normogram page of **Resolución 2275 de 2023** is incomplete. It ends at article 21, but the official PDF has
-two more. Article 23 is the one that repeals other acts: 11 of them, 4 in this corpus. Anyone who only
-reads that page does not see those repeals.
+The normogram page of **Resolución 2275 de 2023** is incomplete. It ends at article 21, but the
+official PDF does have articles 22 and 23. Article 23 is the one that repeals other acts: 11 of them, 4 in this
+corpus. Anyone who only reads that page does not see those repeals.
 
 The tracker noticed because article 11 of the act cites article 23. It takes no changes from an incomplete page and
-shows *cobertura insuficiente* (insufficient coverage). That one paragraph was taken from the PDF by hand, and the
-site says so. The rules did not read it, and it does not count in the results.
+shows *cobertura insuficiente* (insufficient coverage). Those 11 repeals were added by hand from the PDF,
+and the site says so. The rules did not read them, and they do not count in the results.
 
 ## Limits
 
@@ -110,7 +113,7 @@ All the commands are in [docs/cli.md](docs/cli.md).
 ## Data policy
 
 Downloaded pages are never committed. The only legal text in this repository is the evidence paragraphs in
-`data/site.json`, each one linked to its source. The tests use fictional acts written by hand.
+`data/site.json` and the one copied by hand in `transcription.yaml`, each one linked to its source. The tests use fictional acts written by hand.
 
 ## Contributing and license
 
