@@ -11,16 +11,16 @@
 {{ parts.badge(act, coverage=false) }}
 {{ parts.outgoing(act, link=true) }}
 {% if not act.complete %}
-<p class="notice"><strong>Cobertura insuficiente.</strong> La fuente no trae completo el texto de esta norma. Mostramos los cambios que otras le hacen, pero no podemos saber cuáles hace ella.</p>
+<p class="notice"><strong>Cobertura insuficiente.</strong> No pudimos confirmar que el texto de esta norma esté completo. Mostramos los cambios que otras le hacen, pero no podemos saber {{ "todos los que" if others else "cuáles" }} hace ella.</p>
 {% endif %}
 
 <section aria-labelledby="recibe">
   <h2 id="recibe">Cambios que recibe</h2>
   {% if not changes %}
   <p>Ninguna de las otras normas que seguimos ordena un cambio expreso a esta. Solo revisamos {{ data.acts|length }} normas: puede haber cambios en otras.</p>
-  {% if parts.caveat(act)|trim %}
-  <p class="notice">{{ parts.caveat(act)|trim }} Sin texto completo: {% for other in unread(act) %}<a href="{{ root }}normas/{{ other.act_id }}.html">{{ other.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
   {% endif %}
+  {% if parts.caveat(act)|trim %}
+  <p class="notice">{{ parts.caveat(act)|trim }} Cobertura insuficiente: {% for other in unread(act) %}<a href="{{ root }}normas/{{ other.act_id }}.html">{{ other.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
   {% endif %}
   <ol class="timeline">
     <li><span class="year">{{ act.act_id.split("-")[2] }}</span> <p>Se expide esta norma.</p></li>
@@ -34,7 +34,7 @@
   <p class="small">En orden de año y número de norma.</p>
 </section>
 
-{% if act.complete %}
+{% if act.complete or others %}
 <section aria-labelledby="hace">
   <h2 id="hace">Cambios que hace a otras</h2>
   {% if others %}

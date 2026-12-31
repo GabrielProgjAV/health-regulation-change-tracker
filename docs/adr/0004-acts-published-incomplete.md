@@ -31,8 +31,11 @@ An act plays two roles:
 5. If no article deals with the act's own entry into force, the capture keeps its status but carries
    a **warning**, shown by `hrct parse` and `hrct fetch`: the last part may be missing. This looks for
    wording only; it says nothing about the act being in force (ADR 0001).
-6. Later (milestone M2): missing articles may be transcribed by hand, with source, page and date,
-   and marked as manual. Whether that text can be committed to the repository is not decided.
+6. **One paragraph taken by hand** (decided on 2026-12-31): the source does not have article 23 of
+   Resolución 2275 de 2023, which repeals acts of the corpus. Without it, the site said that those acts had no
+   express changes. The paragraph is committed in `transcription.yaml`, with the PDF, the page and the day it
+   was read, and the site shows it as "Tomado del PDF oficial y revisado a mano". The parser, the extractor
+   and the metrics never read it, and the act keeps "cobertura insuficiente".
 
 ## Alternatives considered
 

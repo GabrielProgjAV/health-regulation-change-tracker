@@ -131,7 +131,7 @@ acts:
     url_to_verify: false
     eval_group: prueba
 
-  # Replaces 2806 (incomplete in the source) for measuring. Decided before `--final` was run.
+  # Replaces 2806 (marked incomplete by our rule) for measuring. Decided before `--final` was run.
   - id: co-minsalud-res-1036-2022
     act_type: RESOLUCION
     number: "1036"

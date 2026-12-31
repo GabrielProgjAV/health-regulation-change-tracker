@@ -16,14 +16,14 @@
 
 {# "Cambia a otras: 3" counts acts, not changes. Unknown is never shown as 0. #}
 {% macro outgoing(act, link=false) %}
-<p class="outgoing">{% if link and act.complete and targets(act) %}<a href="#hace">Cambia a otras: {{ targets(act) }}</a>{% else %}Cambia a otras: {{ targets(act) if act.complete else "no se puede saber" }}{% endif %}</p>
+<p class="outgoing">{% set count = targets(act) if act.complete else ("al menos " ~ targets(act) if targets(act) else "no se puede saber") %}{% if link and targets(act) %}<a href="#hace">Cambia a otras: {{ count }}</a>{% else %}Cambia a otras: {{ count }}{% endif %}</p>
 {% endmacro %}
 
-{# "No changes" can be wrong if part of the corpus could not be read (ADR 0004). #}
+{# There can be more changes if part of the corpus could not be read (ADR 0004). #}
 {% macro caveat(act) %}
 {% set missing = unread(act) %}
-{% if missing and not received(act) %}
-Ojo: {% if missing|length == 1 %}1 norma del corpus está incompleta{% else %}{{ missing|length }} normas del corpus están incompletas{% endif %} y podría haber cambios que no vemos.
+{% if missing %}
+Ojo: no pudimos confirmar que {% if missing|length == 1 %}1 norma del corpus esté completa{% else %}{{ missing|length }} normas del corpus estén completas{% endif %}. Podría haber {{ "más " if received(act) }}cambios que no vemos.
 {% endif %}
 {% endmacro %}
 
@@ -34,9 +34,14 @@ Ojo: {% if missing|length == 1 %}1 norma del corpus está incompleta{% else %}{{
   {% for item in step.evidence %}
   <figure>
     <blockquote>{{ item.text }}</blockquote>
+    {% if item.pdf %}
+    <figcaption><strong>Tomado del PDF oficial y revisado a mano.</strong> {{ source.name }}, artículo {{ item.article }}, hoja {{ item.pdf.page }} ·
+      <a href="{{ item.pdf.pdf_url }}">Ver PDF oficial</a> · Leído el {{ spanish_date(item.pdf.read_on) }}</figcaption>
+    {% else %}
     <figcaption>{{ source.name }}{% if item.article %}, artículo {{ item.article|upper }}{% endif %} ·
       <a href="{{ source.url }}{% if item.article %}#{{ item.article|upper|urlencode }}{% endif %}">Ver fuente<span class="hidden"> de {{ source.name }}</span></a>{% if source.captured_on %} ·
       Capturado el {{ spanish_date(source.captured_on) }}{% endif %}</figcaption>
+    {% endif %}
   </figure>
   {% endfor %}
 </details>
