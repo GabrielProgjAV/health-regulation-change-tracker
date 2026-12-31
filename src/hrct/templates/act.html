@@ -17,7 +17,7 @@
 <section aria-labelledby="recibe">
   <h2 id="recibe">Cambios que recibe</h2>
   {% if not changes %}
-  <p>Ninguna de las otras normas que seguimos ordena un cambio expreso a esta. Solo revisamos {{ data.acts|length }} normas: puede haber cambios en otras.</p>
+  <p>No detectamos cambios expresos a esta norma en los textos que revisamos. Solo revisamos {{ data.acts|length }} normas: puede haber cambios en otras.</p>
   {% endif %}
   {% if parts.caveat(act)|trim %}
   <p class="notice">{{ parts.caveat(act)|trim }} Cobertura insuficiente: {% for other in unread(act) %}<a href="{{ root }}normas/{{ other.act_id }}.html">{{ other.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
@@ -52,5 +52,5 @@
 </section>
 {% endif %}
 
-<p><a href="{{ act.url }}">Ver el texto completo en la fuente</a></p>
+<p><a href="{{ act.url }}">Ver la norma en la fuente</a></p>
 {% endblock %}

@@ -27,16 +27,21 @@ Ojo: no pudimos confirmar que {% if missing|length == 1 %}1 norma del corpus est
 {% endif %}
 {% endmacro %}
 
+{# For screen readers: "Resolución 1 de 2099 sustituye el anexo de la Resolución 2 de 2098" #}
+{% macro spoken(step) %}
+{{ act_name(step.source) }} {{ step.verb }} {% if step.parts and not step.whole %}{{ join(step.parts) }} {{ "del" if pronoun(step.target) == "lo" else "de la" }}{% else %}{{ pronoun(step.target, "el") }}{% endif %} {{ act_name(step.target) }}{% if step.unclear %}; {{ unknown_part }}{% endif %}
+{% endmacro %}
+
 {% macro evidence(step) %}
 {% set source = sources[step.source] %}
 <details>
-  <summary>Ver evidencia<span class="hidden">: {{ act_name(step.source) }} {{ step.verb }} {{ act_name(step.target) }}</span></summary>
+  <summary>Ver evidencia<span class="hidden">: {{ spoken(step)|trim }}</span></summary>
   {% for item in step.evidence %}
   <figure>
     <blockquote>{{ item.text }}</blockquote>
     {% if item.pdf %}
     <figcaption><strong>Tomado del PDF oficial y revisado a mano.</strong> {{ source.name }}, artículo {{ item.article }}, hoja {{ item.pdf.page }} ·
-      <a href="{{ item.pdf.pdf_url }}">Ver PDF oficial</a> · Leído el {{ spanish_date(item.pdf.read_on) }}</figcaption>
+      <a href="{{ item.pdf.pdf_url }}">Ver PDF (Secretaría Distrital de Salud de Bogotá)</a> · Leído el {{ spanish_date(item.pdf.read_on) }}</figcaption>
     {% else %}
     <figcaption>{{ source.name }}{% if item.article %}, artículo {{ item.article|upper }}{% endif %} ·
       <a href="{{ source.url }}{% if item.article %}#{{ item.article|upper|urlencode }}{% endif %}">Ver fuente<span class="hidden"> de {{ source.name }}</span></a>{% if source.captured_on %} ·

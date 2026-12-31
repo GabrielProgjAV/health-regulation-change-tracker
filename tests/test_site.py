@@ -346,3 +346,15 @@ def test_paragraph_copied_by_hand_is_told_apart(data, tmp_path):
     source = (tmp_path / "normas/res-2275-2023.html").read_text(encoding="utf-8")
     assert "Cobertura insuficiente" in source
     assert "Cambia a otras: al menos 1" in source
+
+
+def test_evidence_names_the_affected_part_for_screen_readers(pages):
+    def spoken(act_id):
+        return [tag.text for tag in pages[f"normas/{act_id}.html"].select("summary .hidden")]
+
+    [first, *_] = spoken("res-9000-2096")
+    assert "9001 de 2097 modifica el artículo 5 y el anexo 2 de la Resolución 9000 de 2096" in first
+    assert ": Resolución 9011 de 2098 deroga la Resolución 9000 de 2096" in spoken("res-9011-2098")
+    assert spoken("cir-7-2098") == [
+        ": Circular 7 de 2098 deroga el artículo 12 del Decreto 100 de 2090"
+    ]
