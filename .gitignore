@@ -27,3 +27,6 @@ data/eval/development.json
 Thumbs.db
 .vscode/
 .idea/
+
+# built by `hrct site`
+/site/

@@ -1,0 +1,160 @@
+{
+ "fictional": true,
+ "featured": "res-9000-2096",
+ "acts": [
+  {
+   "act_id": "res-9000-2096",
+   "url": "https://example.test/res-9000-2096.htm",
+   "captured_on": null,
+   "complete": false,
+   "summary": "Frase de prueba: aquí va una línea sobre la norma, escrita por una persona."
+  },
+  {
+   "act_id": "res-9001-2097",
+   "url": "https://example.test/res-9001-2097.htm",
+   "captured_on": "2099-12-24",
+   "complete": true
+  },
+  {
+   "act_id": "res-9002-2097",
+   "url": "https://example.test/res-9002-2097.htm",
+   "captured_on": "2099-12-24",
+   "complete": true
+  },
+  {
+   "act_id": "res-9010-2098",
+   "url": "https://example.test/res-9010-2098.htm",
+   "captured_on": "2099-12-24",
+   "complete": true
+  },
+  {
+   "act_id": "res-9011-2098",
+   "url": "https://example.test/res-9011-2098.htm",
+   "captured_on": "2099-12-24",
+   "complete": true
+  },
+  {
+   "act_id": "cir-7-2098",
+   "url": "https://example.test/cir-7-2098.htm",
+   "captured_on": "2099-12-24",
+   "complete": true
+  }
+ ],
+ "changes": [
+  {
+   "source": "res-9001-2097",
+   "target": "res-9000-2096",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "article": "5"
+   },
+   "evidence": [
+    {
+     "article": "1",
+     "text": "ARTÍCULO 1o. Modifíquese el artículo 5 de la Resolución número 9000 de 2096, el cual quedará así:"
+    },
+    {
+     "article": "3",
+     "text": "ARTÍCULO 3o. La presente resolución rige a partir de su publicación y modifica el artículo 5 y el anexo técnico 2 de la Resolución número 9000 de 2096."
+    }
+   ]
+  },
+  {
+   "source": "res-9001-2097",
+   "target": "res-9000-2096",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": "annex-2"
+   },
+   "evidence": [
+    {
+     "article": "2",
+     "text": "ARTÍCULO 2o. Modifíquese el anexo técnico 2 de la Resolución número 9000 de 2096."
+    },
+    {
+     "article": "3",
+     "text": "ARTÍCULO 3o. La presente resolución rige a partir de su publicación y modifica el artículo 5 y el anexo técnico 2 de la Resolución número 9000 de 2096."
+    }
+   ]
+  },
+  {
+   "source": "res-9002-2097",
+   "target": "res-9000-2096",
+   "effect": "ADICIONA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "article": "7",
+    "paragraph": "3"
+   },
+   "evidence": [
+    {
+     "article": "1",
+     "text": "ARTÍCULO 1o. Adiciónese el parágrafo 3 al artículo 7 de la Resolución número 9000 de 2096, así:"
+    }
+   ]
+  },
+  {
+   "source": "res-9010-2098",
+   "target": "res-9002-2097",
+   "effect": "MODIFICA",
+   "scope": "UNRESOLVED",
+   "part": null,
+   "evidence": [
+    {
+     "article": "4",
+     "text": "ARTÍCULO 4o. Modifíquese parcialmente la Resolución número 9002 de 2097."
+    }
+   ]
+  },
+  {
+   "source": "res-9011-2098",
+   "target": "res-9000-2096",
+   "effect": "DEROGA",
+   "scope": "WHOLE_ACT",
+   "part": null,
+   "evidence": [
+    {
+     "article": "9",
+     "text": "ARTÍCULO 9o. DEROGATORIAS. Deróganse las Resoluciones números 9000 de 2096 y 9001 de 2097."
+    }
+   ]
+  },
+  {
+   "source": "res-9011-2098",
+   "target": "res-9001-2097",
+   "effect": "DEROGA",
+   "scope": "WHOLE_ACT",
+   "part": null,
+   "evidence": [
+    {
+     "article": "9",
+     "text": "ARTÍCULO 9o. DEROGATORIAS. Deróganse las Resoluciones números 9000 de 2096 y 9001 de 2097."
+    }
+   ]
+  },
+  {
+   "source": "cir-7-2098",
+   "target": "dec-100-2090",
+   "effect": "DEROGA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "article": "12"
+   },
+   "evidence": [
+    {
+     "article": "2",
+     "text": "ARTÍCULO 2o. Deróguese el artículo 12 del Decreto número 100 de 2090."
+    }
+   ]
+  }
+ ],
+ "development": {
+  "acts": 5,
+  "hits": 6,
+  "false_positives": 1,
+  "missed": 1
+ },
+ "final": null
+}

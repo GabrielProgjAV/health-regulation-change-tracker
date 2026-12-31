@@ -4,7 +4,7 @@ Read this first, then open only the files you need. Keep it in sync: every PR th
 or changes a public function or class updates this file.
 
 Dependency order (lower modules never import higher ones):
-`normalize` → `models` → `parse`, `text_check` → `validate_capture`, `review`, `sheet`, `extract_rules`, `evaluate` → `manifest`, `corpus` → `fetch` → `cli`.
+`normalize` → `models` → `parse`, `text_check` → `validate_capture`, `review`, `sheet`, `extract_rules`, `evaluate`, `site` → `manifest`, `corpus` → `fetch` → `cli`.
 
 ---
 
@@ -187,6 +187,19 @@ Compares extracted events with the manual ones (#14). Development and test acts 
 
 Depends on: `models`, git. Tests: `tests/test_evaluate.py`.
 
+## `site.py`
+Static site with jinja2 (#17, ADR 0006). Templates and CSS in `src/hrct/templates/`. No JavaScript.
+- `SiteData` (`SiteAct`, `SiteChange`, `Evidence`, `SiteScore`) — all that the site shows, in one JSON file.
+- `collect(corpus, events, reviewed, captures, featured, summaries=None, development=None, final=None)` — `SiteData` and the
+  acts left out because nobody has reviewed them. Only accepted changes and their evidence paragraphs.
+- `load_summaries(path)` — `summaries.yaml` (act id → one line written by a person); empty ones are left out.
+- `build_site(data, out)` — writes the pages.
+- `label(act, changes)` — label of the changes an act receives; coverage is a separate fact.
+- `steps(changes)`, `Step` — timeline entries, by year and number of the act that makes the change.
+- `act_name`, `part_name`, `pronoun`, `join`, `spanish_date` — wording in Spanish.
+
+Depends on: `models`. Tests: `tests/test_site.py`.
+
 ## `cli.py`
 Typer CLI, entry point `hrct`.
 - `app` — the Typer application.
@@ -200,11 +213,13 @@ Typer CLI, entry point `hrct`.
   event in `rules_not_understood.jsonl`. Prints only totals.
 - `evaluate` command (`evaluate_cmd(...)`) — development result in `data/eval/development.json`; with `--final`,
   only the test acts, once, in `data/eval/final_report.json`. Needs `data/eval/frozen_commit.txt`.
+- `site-data` command (`site_data(...)`) — reviewed changes and evidence paragraphs → `data/site.json`.
+- `site` command (`site(...)`) — `data/site.json` → static pages in `site/`; `--data`, `--out`.
 - `sheet-new` command (`sheet_new(...)`) — create the annotation sheet; `--sheet`, `--only`, `--test`.
 - `sheet-convert` command (`sheet_convert(...)`) — sheet → `data/gold/*.jsonl` (`gold/prueba/` with `--test`);
   `--sheet`, `--out`.
 
-Depends on: `corpus`, `evaluate`, `extract_rules`, `fetch`, `manifest`, `models`, `parse`, `review`, `sheet`,
+Depends on: `corpus`, `evaluate`, `extract_rules`, `fetch`, `manifest`, `models`, `parse`, `review`, `sheet`, `site`,
 `validate_capture`.
 Tests: `tests/test_cli.py` (all but `fetch`).
 

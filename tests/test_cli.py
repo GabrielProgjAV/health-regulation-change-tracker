@@ -242,3 +242,21 @@ def test_test_acts_have_their_own_sheet_and_gold_folder(workspace, tmp_path, fix
     assert [p.name for p in (data / "gold").iterdir()] == ["prueba"]
     extracted = CliRunner().invoke(app, ["extract", *options])
     assert "0 act(s) read" in extracted.output
+
+
+def test_site_data_is_written_from_the_captures_and_the_gold_files(workspace, tmp_path):
+    record, _, blocks = workspace
+    record(GOOD, 1)
+    data = blocks.parent.parent
+    gold = data / "gold"
+    gold.mkdir()
+    (gold / "events.jsonl").write_text("", encoding="utf-8")
+    act_id = "co-minsalud-res-9001-2099"
+    (gold / "annotated_acts.jsonl").write_text(f'{{"act_id": "{act_id}"}}\n', encoding="utf-8")
+    options = ["--corpus", str(tmp_path / "corpus.yaml"), "--data-dir", str(data)]
+    result = CliRunner().invoke(
+        app, ["site-data", *options, "--featured", act_id, "--summaries", str(tmp_path / "none")]
+    )
+    assert result.exit_code == 0, result.output
+    assert "1 act(s), 0 change(s)" in result.output
+    assert '"captured_on": "2099-01-01"' in (data / "site.json").read_text(encoding="utf-8")

@@ -29,6 +29,7 @@ from hrct.models import (
 from hrct.parse import ParseResult, parse_html
 from hrct.review import changes_to_review
 from hrct.sheet import convert_sheet, create_sheet
+from hrct.site import SiteData, SiteScore, build_site, collect, load_summaries
 from hrct.validate_capture import CaptureCheck, validate_capture
 
 app = typer.Typer(
@@ -433,6 +434,78 @@ def _print_report(title: str, report: Report, path: Path) -> None:
         typer.echo(f"  {name}: precisión {each.precision}, cobertura {each.recall}")
     typer.echo(f"  no entendidos: {report.not_understood}")
     typer.echo(f"  -> {path}")
+
+
+@app.command("site-data")
+def site_data(
+    corpus: CorpusOpt = Path("corpus.yaml"),
+    data_dir: DataDirOpt = Path("data"),
+    featured: Annotated[
+        str, typer.Option("--featured", help="Act that opens the home page.")
+    ] = "co-minsalud-res-2275-2023",
+    summaries: Annotated[
+        Path, typer.Option("--summaries", help="One-line summaries written by a person.")
+    ] = Path("summaries.yaml"),
+) -> None:
+    """Gather what the site shows in data/site.json: reviewed changes and their evidence.
+
+    The evidence paragraphs are the only legal text in it (ADR 0006).
+    """
+    acts = load_corpus(corpus)
+    events: list[ChangeEvent] = []
+    reviewed: list[AnnotatedAct] = []
+    for group in EvalGroup:
+        folder = _gold_dir(data_dir, group)
+        if group is EvalGroup.TEST and not folder.is_dir():
+            continue  # no test acts annotated yet
+        events += _read_jsonl(folder / "events.jsonl", ChangeEvent)
+        reviewed += _read_jsonl(folder / "annotated_acts.jsonl", AnnotatedAct)
+    captures = {}
+    manifest = FetchConfig(data_dir=data_dir).manifest_path
+    for act in acts:
+        history = usable_captures(manifest, act.id)
+        body, _ = _usable_body(data_dir, history, act)
+        captures[act.id] = None
+        if body is not None:
+            sha256 = hashlib.sha256(body).hexdigest()
+            day = max(c.captured_at for c in history if c.content_sha256 == sha256).date()
+            captures[act.id] = (parse_html(body, act.id).blocks, day)
+    data, left_out = collect(
+        acts,
+        events,
+        reviewed,
+        captures,
+        featured,
+        summaries=load_summaries(summaries),
+        development=_site_score(data_dir / "eval" / "development.json"),
+        final=_site_score(data_dir / FINAL_REPORT),
+    )
+    for act_id in left_out:
+        typer.echo(f"{act_id}: not reviewed yet; left out of the site")
+    path = data_dir / "site.json"
+    path.write_text(data.model_dump_json(indent=1) + "\n", encoding="utf-8", newline="\n")
+    typer.echo(f"{len(data.acts)} act(s), {len(data.changes)} change(s) -> {path}")
+
+
+@app.command("site")
+def site(
+    data: Annotated[Path, typer.Option("--data", help="File written by `hrct site-data`.")] = Path(
+        "data/site.json"
+    ),
+    out: Annotated[Path, typer.Option("--out", help="Output folder.")] = Path("site"),
+) -> None:
+    """Build the static site from one JSON file. Needs no captures and no network."""
+    if not data.is_file():
+        raise typer.BadParameter(f"{data} does not exist", param_hint="--data")
+    pages = build_site(SiteData.model_validate_json(data.read_text(encoding="utf-8")), out)
+    typer.echo(f"{len(pages)} page(s) -> {out}")
+
+
+def _site_score(path: Path) -> SiteScore | None:
+    if not path.is_file():
+        return None
+    report = json.loads(path.read_text(encoding="utf-8"))
+    return SiteScore(acts=len(report["acts"]), **report["strict"])
 
 
 def _parse_usable(data_dir: Path, act: LegalAct) -> ParseResult | None:

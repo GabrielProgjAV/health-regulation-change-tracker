@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Cómo funciona{% endblock %}
+{% macro score(result) %}
+<dl class="score">
+  <div><dt>Encontró bien</dt><dd>{{ result.hits }} de {{ result.hits + result.missed }}</dd></div>
+  <div><dt>Se le escaparon</dt><dd>{{ result.missed }}</dd></div>
+  <div><dt>Marcó de más</dt><dd>{{ result.false_positives }}</dd></div>
+  <div><dt>Normas medidas</dt><dd>{{ result.acts }}</dd></div>
+</dl>
+{% endmacro %}
+{% block content %}
+<h1>Cómo funciona</h1>
+<ol>
+  <li>Guardamos la página de cada norma, con su fecha. La fuente es el <a href="https://normograma.supersalud.gov.co/">normograma de la Superintendencia Nacional de Salud</a>.</li>
+  <li>Separamos el texto de la norma de las notas del editor. Las notas no cuentan como prueba.</li>
+  <li>Una persona lee los artículos y anota cada cambio que ordenan, con su párrafo. Solo eso se publica aquí.</li>
+  <li>Aparte, un programa con reglas fijas, sin inteligencia artificial, busca los mismos cambios. Abajo ves cuánto acierta.</li>
+</ol>
+
+<h2>Qué significa cada cambio</h2>
+<dl>
+  <dt>Deroga</dt><dd>Elimina una norma o una de sus partes.</dd>
+  <dt>Modifica</dt><dd>Cambia el texto de una parte.</dd>
+  <dt>Sustituye</dt><dd>Reemplaza una parte por un texto nuevo.</dd>
+  <dt>Adiciona</dt><dd>Agrega una parte nueva.</dd>
+</dl>
+
+<h2>Lo que no hacemos</h2>
+<ul>
+  <li>No decimos si una norma sigue aplicando.</li>
+  <li>Solo mostramos cambios escritos de forma expresa, no los que haya que interpretar.</li>
+  <li>Solo revisamos {{ data.acts|length }} normas. Puede haber cambios en otras.</li>
+  <li>No damos día ni mes de los cambios: los ordenamos por año y número de norma.</li>
+  <li>Si la fuente no trae completa una norma, lo decimos: «cobertura insuficiente». Esa norma podría cambiar a otras sin que lo veamos.</li>
+</ul>
+
+<h2>Cuánto acierta el programa</h2>
+<section class="result" aria-labelledby="final">
+  <h3 id="final">Resultado final</h3>
+  <p>Con normas que no vimos mientras escribíamos las reglas.</p>
+  {% if data.final %}{{ score(data.final) }}{% else %}<p><strong>Todavía no se ha medido.</strong></p>{% endif %}
+</section>
+<section class="result development" aria-labelledby="desarrollo">
+  <h3 id="desarrollo">Desarrollo: no es el resultado final</h3>
+  <p>Con las normas que usamos para escribir las reglas. Es normal que aquí acierte más.</p>
+  {% if data.development %}{{ score(data.development) }}{% else %}<p><strong>Todavía no se ha medido.</strong></p>{% endif %}
+</section>
+{% endblock %}

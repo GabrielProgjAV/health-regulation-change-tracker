@@ -91,6 +91,9 @@ M0 (Day 1 scaffolding) is complete.
   report (ids and counts, no legal text) is published as it comes out. A new act that cannot be read
   completely does not count, and the parser is not changed for it. The comparison with editorial notes
   is for after the demo.
+- **Site** (#17, ADR 0006): `hrct site-data` and `hrct site`. Only changes reviewed by a person. Evidence
+  paragraphs are the only legal text that can be committed. The one-line summaries in `summaries.yaml` are
+  written by Gabriel. Nothing is on GitHub Pages until Gabriel says so.
 - **Gold set format** (#10): a spreadsheet converted into JSONL. The sheet is never committed.
 - **Test set** (#12): the current 10 acts are for development. 2 or 3 new ones only for measuring: their
   content is not shown and no extractor is adjusted with them.
