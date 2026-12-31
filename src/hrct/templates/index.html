@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% set featured = sources[data.featured] %}
+{% block title %}Qué normas de facturación en salud han cambiado{% endblock %}
+{% block content %}
+<h1>¿Qué normas de facturación en salud han cambiado, y dónde lo dice?</h1>
+<p class="lead">Unas normas cambian a otras, y es fácil perderse. Aquí ves cuál cambió a cuál y el párrafo exacto que lo ordena.</p>
+<p>No es asesoría legal ni dice si una norma sigue aplicando.</p>
+
+<section class="featured" aria-labelledby="caso">
+  <p class="kicker">Un caso</p>
+  <h2 id="caso">Qué le pasó {{ to(featured.act_id) }} {{ featured.name }}</h2>
+  <ol class="timeline">
+    <li><span class="year">{{ featured.act_id.split("-")[2] }}</span> <p>Se expide.</p></li>
+    {% for step in received(featured) %}
+    <li class="{{ step.effect }}{% if step.whole %} whole{% endif %}"><span class="year">{{ step.year }}</span> <p>{{ pronoun(step.source, "el")|capitalize }} {{ act_name(step.source) }} {{ parts.what(step)|trim }}.</p></li>
+    {% endfor %}
+  </ol>
+  {% if not featured.complete %}
+  <p class="small">Cobertura insuficiente: la fuente no trae completo el texto de esta norma.</p>
+  {% endif %}
+  <p><a class="button" href="normas/{{ featured.act_id }}.html">Ver la evidencia de cada cambio</a></p>
+</section>
+
+<section aria-labelledby="lista">
+  <h2 id="lista">Las {{ data.acts|length }} normas que seguimos</h2>
+  <ul class="cards">
+    {% for act in data.acts %}
+    <li>
+      <h3><a href="normas/{{ act.act_id }}.html">{{ act.name }}</a></h3>
+      {{ parts.badge(act) }}
+      {% for last in received(act)[-1:] %}
+      <p class="small">{{ last.year }}: {{ pronoun(last.source, "el") }} {{ act_name(last.source) }} {{ parts.what(last)|trim }}.</p>
+      {% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

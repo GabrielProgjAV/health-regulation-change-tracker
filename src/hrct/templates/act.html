@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% import "_parts.html" as parts with context %}
+{% set changes = received(act) %}
+{% set others = made(act) %}
+{% block title %}{{ act.name }}: qué cambios tiene{% endblock %}
+{% block content %}
+<h1>{{ act.name }}</h1>
+{{ parts.badge(act, coverage=false) }}
+{% if not act.complete %}
+<p class="notice"><strong>Cobertura insuficiente.</strong> La fuente no trae completo el texto de esta norma. Mostramos los cambios que otras le hacen, pero no podemos saber cuáles hace ella.</p>
+{% endif %}
+
+<section aria-labelledby="recibe">
+  <h2 id="recibe">Cambios que recibe</h2>
+  {% if not changes %}
+  <p>Ninguna de las otras normas que seguimos ordena un cambio expreso a esta. Solo revisamos {{ data.acts|length }} normas: puede haber cambios en otras.</p>
+  {% endif %}
+  <ol class="timeline">
+    <li><span class="year">{{ act.act_id.split("-")[2] }}</span> <p>Se expide esta norma.</p></li>
+    {% for step in changes %}
+    <li class="{{ step.effect }}{% if step.whole %} whole{% endif %}"><span class="year">{{ step.year }}</span>
+      <p class="who">{{ parts.linked(step.source, root)|trim }} {{ parts.what(step)|trim }}.</p>
+      {{ parts.evidence(step) }}
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="small">En orden de año y número de norma.</p>
+</section>
+
+{% if act.complete %}
+<section aria-labelledby="hace">
+  <h2 id="hace">Cambios que hace a otras</h2>
+  {% if others %}
+  <ul class="made">
+    {% for step in others %}
+    <li>
+      <p>{{ to(step.target)|capitalize }} {{ parts.linked(step.target, root, article=false)|trim }}: {{ parts.what(step)|trim }}.</p>
+      {{ parts.evidence(step) }}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No encontramos cambios expresos a otras normas en sus artículos.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<p><a href="{{ act.url }}">Ver el texto completo en la fuente</a></p>
+{% endblock %}

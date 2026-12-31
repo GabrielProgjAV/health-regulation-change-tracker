@@ -1,0 +1,30 @@
+{% macro what(step) %}
+{# "la deroga" · "modifica el artículo 5 y el anexo 1" · "la modifica; el texto no permite..." #}
+{% if step.whole %}{{ pronoun(step.target) }} {{ step.verb }}{% elif step.parts %}{{ step.verb }} {{ join(step.parts) }}{% else %}{{ pronoun(step.target) }} {{ step.verb }}{% endif %}{% if step.unclear %}; {{ unknown_part }}{% endif %}
+{% endmacro %}
+
+{% macro linked(id, root, article=true) %}
+{% if article %}{{ pronoun(id, "el") }} {% endif %}{% if id in sources %}<a href="{{ root }}normas/{{ id }}.html">{{ act_name(id) }}</a>{% else %}{{ act_name(id) }}{% endif %}
+{% endmacro %}
+
+{% macro badge(act, coverage=true) %}
+<p class="label {{ label(act) }}">{{ label_text(act)|capitalize }}</p>
+{% if coverage and not act.complete %}
+<p class="label coverage">Cobertura insuficiente</p>
+{% endif %}
+{% endmacro %}
+
+{% macro evidence(step) %}
+{% set source = sources[step.source] %}
+<details>
+  <summary>Ver evidencia<span class="hidden">: {{ act_name(step.source) }} {{ step.verb }} {{ act_name(step.target) }}</span></summary>
+  {% for item in step.evidence %}
+  <figure>
+    <blockquote>{{ item.text }}</blockquote>
+    <figcaption>{{ source.name }}{% if item.article %}, artículo {{ item.article|upper }}{% endif %} ·
+      <a href="{{ source.url }}{% if item.article %}#{{ item.article|upper|urlencode }}{% endif %}">Ver fuente<span class="hidden"> de {{ source.name }}</span></a>{% if source.captured_on %} ·
+      Capturado el {{ spanish_date(source.captured_on) }}{% endif %}</figcaption>
+  </figure>
+  {% endfor %}
+</details>
+{% endmacro %}

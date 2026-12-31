@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %}</title>
+  <meta name="description" content="Qué norma de facturación en salud cambió a cuál, con el párrafo exacto que lo dice.">
+  <link rel="stylesheet" href="{{ root }}style.css">
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  {% if data.fictional %}
+  <p class="banner">Datos ficticios de prueba. Ninguna de estas normas existe.</p>
+  {% endif %}
+  <header>
+    <nav aria-label="Principal">
+      <a href="{{ root }}index.html"{% if page == "index.html" %} aria-current="page"{% endif %}>Normas</a>
+      <a href="{{ root }}como-funciona.html"{% if page == "como-funciona.html" %} aria-current="page"{% endif %}>Cómo funciona</a>
+    </nav>
+  </header>
+  <main id="contenido" tabindex="-1">
+{% block content %}{% endblock %}
+  </main>
+  <footer>
+    <p>No es asesoría legal ni dice si una norma sigue aplicando. Consulta siempre la fuente oficial.</p>
+  </footer>
+</body>
+</html>
