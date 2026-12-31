@@ -44,6 +44,8 @@ M0 (Day 1 scaffolding) is complete.
 | Freeze of the rules at `c915798` and test acts (#12): 14 of 14 changes in "desarrollo", no round of corrections; 510, 2805 and 1036 de 2022 to measure, 2806 de 2022 does not count | PRs #48, #50 |
 | **Final measurement** (#12), run once on 2026-12-31 with the rules of `c915798`: 9 of 9 changes in 3 acts, no false positives, 0 not understood. Small sample. Report: `data/eval/final_report.json` | PR #53 |
 | Workflow that publishes the site by hand (#18) | PR #52 |
+| New design of the site (#17) | PR #56 |
+| **Demo published** on 2026-12-31 (#18): https://gabrielprogjav.github.io/health-regulation-change-tracker/ | "Publish site", run by hand from `main` |
 
 ## In progress
 
@@ -51,8 +53,8 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 14 of 12-15 acts in `corpus.yaml` (4 are test acts), all with a URL verified by Gabriel |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Static site (#17) | Code merged (PR #49) and summaries by Gabriel (PR #51). `data/site.json` (PR #54): 14 acts and 34 changes: 23 reviewed by Gabriel in the two sheets and 11 taken from the PDF of 2275 de 2023. Not published |
-| Publication (#18) | Pages turned on by Gabriel. The workflow has never been run |
+| Static site (#17) | Code merged (PR #49) and summaries by Gabriel (PR #51). `data/site.json` (PR #54): 14 acts and 34 changes: 23 reviewed by Gabriel in the two sheets and 11 taken from the PDF of 2275 de 2023 (PR #55). New design (PR #56). Published |
+| Publication (#18) | Published on 2026-12-31. A change in `main` is not online until "Publish site" is run again |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
@@ -67,7 +69,7 @@ M0 (Day 1 scaffolding) is complete.
 ## Decisions made
 
 - **Site published on GitHub Pages** (#18, milestone M5): workflow `pages.yml`, run only by hand, from `main`
-  and from `data/site.json`, without secrets. It stops if that file is missing or fictional. Not run yet.
+  and from `data/site.json`, without secrets. It stops if that file is missing or fictional. First run: 2026-12-31.
 - **robots.txt policy** (ADR 0003), including redirects: up to 5, same server only, never from
   `https` down to `http`.
 - **Unrecognised `<...>` text** (ADR 0002): set apart as `NEEDS_REVIEW`, never `BODY` or evidence.
@@ -100,7 +102,7 @@ M0 (Day 1 scaffolding) is complete.
   is for after the demo.
 - **Site** (#17, ADR 0006): `hrct site-data` and `hrct site`. Only changes reviewed by a person. Evidence
   paragraphs are the only legal text that can be committed. The one-line summaries in `summaries.yaml` are
-  written by Gabriel. Nothing is on GitHub Pages until Gabriel says so.
+  written by Gabriel. It is published only when Gabriel says so.
 - **Gold set format** (#10): a spreadsheet converted into JSONL. The sheet is never committed.
 - **Test set** (#12): the current 10 acts are for development. 2 or 3 new ones only for measuring: their
   content is not shown and no extractor is adjusted with them.
