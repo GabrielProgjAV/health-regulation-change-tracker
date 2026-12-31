@@ -131,3 +131,17 @@ def test_too_short_capture_is_still_incomplete_when_validated_again(workspace):
     record(GOOD, 2, CaptureStatus.INCOMPLETE)
     result = run()
     assert "newer capture is INCOMPLETE; using 2099-01-01" in result.output
+
+
+def test_quoted_repeal_is_shown_and_written_for_review(workspace):
+    record, run, blocks = workspace
+    quoted = "“Artículo 5. Derogatorias. Deroga la Resolución 9000 de 2098”."
+    text = f"modificar el texto, que quedará así:</p><p>{quoted}"
+    page = GOOD.replace(b"servir de fixture.", text.encode())
+    assert page != GOOD
+    record(page, 1)
+    result = run()
+    assert result.exit_code == 0, result.output
+    assert "TO REVIEW: 1 article(s)" in result.output
+    review = blocks.parent.parent / "review.jsonl"
+    assert "QUOTED" in review.read_text(encoding="utf-8")

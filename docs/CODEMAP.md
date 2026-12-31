@@ -4,7 +4,7 @@ Read this first, then open only the files you need. Keep it in sync: every PR th
 or changes a public function or class updates this file.
 
 Dependency order (lower modules never import higher ones):
-`normalize` → `models` → `parse` → `validate_capture` → `manifest`, `corpus` → `fetch` → `cli`.
+`normalize` → `models` → `parse` → `validate_capture`, `review` → `manifest`, `corpus` → `fetch` → `cli`.
 
 ---
 
@@ -43,13 +43,17 @@ Pydantic v2 domain models and enums; validation rules for acts, captures, blocks
 - `BLOCK_ID_PREFIX` — letter of the last block id segment per kind (`p`, `n`, `r`).
 - `Block` — a text block with stable `block_id`; checks id prefix, id vs kind and
   `text_normalized == normalize_text(text_original)`. `quoted` names the article that receives the
-  text when the block is new text for another act (ADR 0005); only for BODY.
+  text when the block is new text for another act (ADR 0005), and `text_from` the article that gave
+  the text, according to a note (ADR 0002); both only for BODY.
 - `Effect` — enum `DEROGA | MODIFICA | SUSTITUYE | ADICIONA`.
 - `Scope` — enum `WHOLE_ACT | SPECIFIC_UNIT | UNRESOLVED`.
 - `ReviewStatus` — enum `CANDIDATE | ACCEPTED | REJECTED`.
 - `Extractor` — enum `RULES | LLM | MANUAL`.
 - `ChangeEvent` — an explicit change; `SPECIFIC_UNIT` needs a non-empty `target_unit`,
   `WHOLE_ACT` forbids it, evidence must be BODY blocks of the source act.
+- `EvidenceOrigin` — enum `QUOTED | TEXT_FROM_ANOTHER_ACT`.
+- `ReviewEvidence`, `ReviewItem` — an article that mentions a change in marked text, with the evidence
+  of each act. Not an event: it credits no act (ADR 0005).
 - `ChangeLabel` — the four per-act labels (no "in force" label).
 - `CHANGE_LABEL_DISPLAY_ES` — Spanish display text of each `ChangeLabel`.
 
@@ -65,7 +69,7 @@ normogram pages (see its docstring and `TODO(real-html)`).
   unit and section heading regexes.
 - `KNOWN_NOTE_RE` — openings of inline `<...>` notes; any other `<` text is `NEEDS_REVIEW`.
 - `ParseResult` — `act_id`, `title`, `blocks`, `warnings`, `container_found`, `article_labels`,
-  `heading_mismatches`; properties `body_blocks`, `note_blocks`, `review_blocks`, `quoted_blocks`,
+  `heading_mismatches`; properties `body_blocks`, `note_blocks`, `review_blocks`, `quoted_blocks`, `unquoted_blocks`,
   `extraction_blocks` (the only ones an extractor may read), `article_count`, `body_text_length`.
 - `parse_html(html, act_id, config=DEFAULT_CONFIG)` — split a page into BODY / EDITORIAL_NOTE /
   NEEDS_REVIEW blocks with structure-based (text-independent) ids.
@@ -90,6 +94,13 @@ in these checks.
   min_length_ratio=..., parse_config=...)` — apply all rules and return a `CaptureCheck`.
 
 Depends on: `models`, `normalize`, `parse`. Tests: `tests/test_validate_capture.py`.
+
+## `review.py`
+Changes written in quoted text or in text given by another act, so they are not lost (ADR 0005).
+- `mentions_change(text)` — broad wording test; ignores "la norma que la modifique o sustituya".
+- `changes_to_review(results)` — one `ReviewItem` per article, joining the evidence of all acts.
+
+Depends on: `models`, `parse`. Tests: `tests/test_review.py`.
 
 ## `manifest.py`
 Append-only log of captures in `data/manifest.jsonl` (one `Capture` per line).
@@ -139,8 +150,9 @@ Typer CLI, entry point `hrct`.
 - `parse` command (`parse_cmd(...)`) — re-validate (ADR 0004) and parse the newest capture still VALID
   of each act; otherwise "cobertura insuficiente" and no blocks. Output in
   `data/blocks/<act_id>.jsonl`, or a local file with `--html` + `--act-id` (`--show N`).
+  Changes to review go to `data/review.jsonl` (not with `--only`).
 
-Depends on: `corpus`, `fetch`, `manifest`, `models`, `parse`, `validate_capture`.
+Depends on: `corpus`, `fetch`, `manifest`, `models`, `parse`, `review`, `validate_capture`.
 Tests: `tests/test_cli.py` (`parse` command only).
 
 ---

@@ -84,3 +84,7 @@ of 558/2024 and 1884/2024 must be checked before writing their ids.
 4. Repeals with deferred effect ("a partir del ..."): only fill `effective_date` if the date is
    explicit in the text.
 5. An act that changes itself (e.g. transitional articles): in scope or not?
+6. A change written inside quoted text. Article 20 of Resolución 2335 de 2023 repeals other acts, and its
+   current text was given by Resolución 1886 de 2024 (before, by Resolución 636 de 2024). Which act is the
+   source of those repeals: the one whose article it is, the one that wrote the text, or both? Until
+   it is decided they stay in the review list (ADR 0005), credited to no act.

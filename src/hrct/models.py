@@ -205,6 +205,9 @@ class Block(_Frozen):
     ``quoted`` is set when the block is new text for another act ("el cual quedará así: ...")
     and names the article that receives it. The ``unit`` of a quoted block hangs from the
     quoting article: ``art-1/lit-e`` is literal e of the quoted article, written in article 1.
+
+    ``text_from`` is set when an editorial note says that another act gave this text, and
+    names the article that did. Notes are used for this mark only (ADR 0002).
     """
 
     block_id: BlockId
@@ -216,11 +219,12 @@ class Block(_Frozen):
     text_original: str
     text_normalized: str = Field(min_length=1)
     quoted: ArticleRef | None = None
+    text_from: ArticleRef | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> Self:
-        if self.quoted is not None and self.kind is not BlockKind.BODY:
-            raise ValueError("only BODY blocks can be quoted text")
+        if (self.quoted or self.text_from) and self.kind is not BlockKind.BODY:
+            raise ValueError("only BODY blocks can be quoted or given by another act")
         if not self.block_id.startswith(short_act_id(self.act_id) + "/"):
             raise ValueError(f"block_id {self.block_id!r} does not belong to {self.act_id!r}")
         if not _is_kind(self.block_id, self.kind):
@@ -295,6 +299,24 @@ class ChangeEvent(_Frozen):
         if not_body:
             raise ValueError(f"evidence must be BODY blocks, never notes: {not_body}")
         return self
+
+
+class EvidenceOrigin(StrEnum):
+    QUOTED = "QUOTED"  # an act quotes it as new text for the article
+    TEXT_FROM_ANOTHER_ACT = "TEXT_FROM_ANOTHER_ACT"  # the article itself, as another act left it
+
+
+class ReviewEvidence(_Frozen):
+    block_id: BlockId
+    origin: EvidenceOrigin
+    text_from: ArticleRef | None = None  # who gave the text, according to the editorial note
+
+
+class ReviewItem(_Frozen):
+    """An article that mentions a change in text we cannot credit to an act. Not an event."""
+
+    article: ArticleRef  # whose text it is
+    evidence: list[ReviewEvidence] = Field(min_length=1)
 
 
 class ChangeLabel(StrEnum):

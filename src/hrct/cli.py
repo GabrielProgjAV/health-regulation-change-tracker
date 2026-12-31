@@ -18,6 +18,7 @@ from hrct.models import (
     LegalAct,
 )
 from hrct.parse import ParseResult, parse_html
+from hrct.review import changes_to_review
 from hrct.validate_capture import CaptureCheck, validate_capture
 
 app = typer.Typer(
@@ -120,7 +121,8 @@ def parse_cmd(
 
     Every capture is validated again with the current rules; the status stored in the
     manifest is not trusted. An act without a usable capture gets no blocks, so no change
-    can be extracted from it (ADR 0004).
+    can be extracted from it (ADR 0004). Changes written in text that was quoted or given by
+    another act go to data/review.jsonl for a person to decide.
     """
     _setup_logging(verbose)
 
@@ -134,6 +136,7 @@ def parse_cmd(
     out_dir = data_dir / "blocks"
     manifest_path = FetchConfig(data_dir=data_dir).manifest_path
     missing = 0
+    results: list[ParseResult] = []
     for act in _select(load_corpus(corpus), only):
         out_path = out_dir / f"{act.id}.jsonl"
         body, check = _usable_body(data_dir, usable_captures(manifest_path, act.id), act)
@@ -159,12 +162,34 @@ def parse_cmd(
             encoding="utf-8",
             newline="\n",
         )
+        results.append(result)
         _print_summary(result, show)
         _print_check_warnings(check)
         typer.echo(f"  -> {out_path}")
 
+    _report_changes_to_review(results, data_dir / "review.jsonl", write=not only)
+
     if missing:
         raise typer.Exit(code=1)
+
+
+def _report_changes_to_review(results: list[ParseResult], path: Path, *, write: bool) -> None:
+    items = changes_to_review(results)
+    if items:
+        typer.echo(f"TO REVIEW: {len(items)} article(s) with changes not credited to any act")
+    for item in items:
+        typer.echo(f"  {item.article.act or 'unknown act'}, article {item.article.article or '?'}")
+        for evidence in item.evidence:
+            source = evidence.text_from
+            given_by = f" (text given by {source.act or 'unknown act'})" if source else ""
+            typer.echo(f"  - {evidence.origin}: {evidence.block_id}{given_by}")
+    if not write:
+        typer.echo("review list not written: --only does not see every act")
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "".join(item.model_dump_json() + "\n" for item in items), encoding="utf-8", newline="\n"
+    )
 
 
 def _usable_body(
@@ -219,7 +244,8 @@ def _print_summary(result: ParseResult, show: int) -> None:
     typer.echo(
         f"{result.act_id}: title={result.title!r} articles={result.article_count} "
         f"body_blocks={len(result.body_blocks)} note_blocks={len(result.note_blocks)} "
-        f"review_blocks={len(result.review_blocks)} quoted_blocks={len(result.quoted_blocks)}"
+        f"review_blocks={len(result.review_blocks)} quoted_blocks={len(result.quoted_blocks)} "
+        f"text_from_another_act={sum(b.text_from is not None for b in result.blocks)}"
     )
     for warning in result.warnings:
         typer.echo(f"  WARNING: {warning}")

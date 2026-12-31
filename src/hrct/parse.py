@@ -12,12 +12,13 @@ Based on the structure of the 10 real normogram pages inspected on 2026-12-24 (i
 - New text for another act follows "el cual quedará así:". Its heading has no anchor of its
   own, but its number links to the article that receives it. The closing quotation mark can be
   missing. These blocks stay in BODY and carry ``Block.quoted``.
+- Articles show their latest text, with a note that names the act that gave it
+  ("<Artículo modificado por el artículo 1 de la Resolución...>"): ``Block.text_from``.
 
 TODO(real-html), not seen in those pages:
 
 - Spelled-out headings ("ARTÍCULO PRIMERO"): reported as a mismatch as well.
 - Long acts split over several pages.
-- Text of an article as amended by another act is not told apart from the original text.
 - Unnumbered paragraphs after a list stay in the last numeral/literal: the HTML does not
   say whether they belong to it.
 """
@@ -103,6 +104,18 @@ KNOWN_NOTE_RE = re.compile(
     r"|inciso|numeral|literal)\s+(?:derogad|modificad|sustituid|adicionad|publicad)[oa]s?\b)",
     re.IGNORECASE,
 )
+# "<Artículo modificado por el artículo 1 de la Resolución 9002 de 2099. El nuevo texto...>"
+_TEXT_FROM_RE = re.compile(
+    r"^<\s*(?P<unit>art[íi]culo|par[áa]grafo|inciso|numeral|literal|anexo|cap[íi]tulo)\s+"
+    r"(?:modificad|sustituid|adicionad)[oa]\b",
+    re.IGNORECASE,
+)
+_NOTE_ACT_RE = re.compile(
+    r"\b(?:art[íi]culo\s+(?P<article>\d+)[ºo°]?\s+(?:de\s+la|del)\s+)?"
+    r"(?P<type>resoluci[óo]n|decreto|ley|circular)\s+(?:n[úu]mero\s+|no\.?\s+)?"
+    r"0*(?P<number>[1-9]\d*)\s+de\s+(?P<year>\d{4})\b",
+    re.IGNORECASE,
+)
 _PDF_LINK_RE = re.compile(r"^https?://\S+\.pdf\s*>?$", re.IGNORECASE)
 _ARTICLE_ANCHOR_RE = re.compile(r"^\d+(?:-?[A-Za-z])?$")
 _CHAPTER_ANCHOR_RE = re.compile(r"^cap[íi]tulo\s+(?P<label>.+)$", re.IGNORECASE)
@@ -153,9 +166,14 @@ class ParseResult:
         return [b for b in self.blocks if b.quoted is not None]
 
     @property
+    def unquoted_blocks(self) -> list[Block]:
+        """BODY blocks that speak for this act, also those whose text another act gave."""
+        return [b for b in self.body_blocks if b.quoted is None]
+
+    @property
     def extraction_blocks(self) -> list[Block]:
         """The only blocks an extractor may read: BODY in the act's own words."""
-        return [b for b in self.body_blocks if b.quoted is None]
+        return [b for b in self.unquoted_blocks if b.text_from is None]
 
     @property
     def article_count(self) -> int:
@@ -233,6 +251,8 @@ def parse_html(html: str | bytes, act_id: str, config: ParseConfig = DEFAULT_CON
                 anchor, emitted = None, True
 
         pending_anchor = None if emitted else anchor
+
+    blocks = _mark_text_from_other_acts(blocks, warnings)
 
     empty_boxes = sum(t.name == "table" and not t.get_text(strip=True) for t in note_tags)
     if empty_boxes:
@@ -390,6 +410,51 @@ def _split_inline_notes(
         pos = end
     body.append(text[pos:])
     return "".join(body), notes, None
+
+
+def _mark_text_from_other_acts(blocks: list[Block], warnings: list[str]) -> list[Block]:
+    """Set ``text_from`` where a note says that another act gave the text. Nothing else.
+
+    A note about a parágrafo, numeral or literal marks only that unit if the note is inside
+    it. Otherwise the whole article is marked, because we cannot tell which part it means.
+    """
+    marks: dict[str, ArticleRef] = {}
+    for note in blocks:
+        match = _TEXT_FROM_RE.match(note.text_normalized)
+        if note.kind is not BlockKind.EDITORIAL_NOTE or match is None:
+            continue
+        source = _read_text_source(note.text_normalized, warnings)
+        unit, name = note.unit, _label(match["unit"])
+        if name == "capitulo" or not (unit.article or unit.section):
+            warnings.append(f"note not applied to any text: {note.text_normalized[:80]!r}")
+            continue
+        level = {"paragrafo": unit.paragraph, "numeral": unit.numeral, "literal": unit.literal}
+        path = unit.path() if level.get(name) else unit.section or f"art-{unit.article}"
+        if marks.setdefault(path, source) != source:
+            warnings.append(f"{path}: several notes name different acts; source left empty")
+            marks[path] = ArticleRef()
+
+    def source_of(block: Block) -> ArticleRef | None:
+        parts = block.unit.path().split("/")
+        paths = ("/".join(parts[:n]) for n in range(len(parts), 0, -1))  # closest unit first
+        return next((marks[p] for p in paths if p in marks), None)
+
+    return [
+        b.model_copy(update={"text_from": source})
+        if b.kind is BlockKind.BODY and (source := source_of(b))
+        else b
+        for b in blocks
+    ]
+
+
+def _read_text_source(note: str, warnings: list[str]) -> ArticleRef:
+    acts = list(_NOTE_ACT_RE.finditer(note))
+    if len(acts) != 1:
+        warnings.append(f"cannot tell which act gave the text: {note[:80]!r}")
+        return ArticleRef()
+    [act] = acts
+    slug = _LINK_TYPE_SLUG[_label(act["type"])]
+    return ArticleRef(act=f"{slug}-{act['number']}-{act['year']}", article=act["article"])
 
 
 def _opens_note(text: str, position: int) -> bool:

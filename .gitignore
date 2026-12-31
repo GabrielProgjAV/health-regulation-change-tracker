@@ -17,6 +17,7 @@ data/raw/*
 data/cache/*
 !data/cache/.gitkeep
 data/blocks/
+data/review.jsonl
 
 # OS / editors
 .DS_Store

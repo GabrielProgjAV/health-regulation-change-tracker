@@ -1,7 +1,8 @@
 # ADR 0002: Keep normogram editorial notes apart from the normative body
 
 - Status: accepted
-- Date: 2026-12-16; amended 2026-12-24 (real markup of the notes, `NEEDS_REVIEW` kind)
+- Date: 2026-12-16; amended 2026-12-24 (real markup of the notes, `NEEDS_REVIEW` kind,
+  marks of text given by another act)
 
 ## Context
 
@@ -27,8 +28,8 @@ extract. If notes leaked into extraction:
    the body text never contains note text.
 2. **Extractors only read `BODY` blocks.** Evidence block ids of a `ChangeEvent` must point to body
    blocks of the source act.
-3. `EDITORIAL_NOTE` blocks are kept with their unit path, and are used **only as a contrast during
-   evaluation** (e.g. "the normogram says article 3 was repealed by X: did we find that event in
+3. `EDITORIAL_NOTE` blocks are kept with their unit path, and are used **only** for the mark in point 7
+   and **as a contrast during evaluation** (e.g. "the normogram says article 3 was repealed by X: did we find that event in
    X's body?").
 4. On the 2 real pages inspected (issue #3), notes are plain text between `<` and `>`, bold only
    sometimes, and a few are never closed. So they are detected by their text, not by markup:
@@ -44,6 +45,12 @@ extract. If notes leaked into extraction:
    block (block ids end in `p-N` for body, `n-N` for notes, `r-N` for review).
 6. The "Notas de Vigencia", "Legislación Anterior" and "Concordancias" boxes are notes. They are
    empty in the HTML, so only their label is kept, with a warning that the content is unknown.
+7. Pages show each article with its latest text. When a note says that another act gave it
+   ("<Artículo modificado por el artículo 1 de la Resolución...>"), the `BODY` blocks of that unit are
+   marked in `Block.text_from` and extractors do not read them. **Notes only mark that the text comes
+   from another act. They never create a change**, and they are never evidence: the change has to be
+   found in the body of the act that makes it. If the note is not clear, the act is left empty.
+8. A change written inside marked text is not lost: see ADR 0005, "Changes to review".
 
 ## Consequences
 

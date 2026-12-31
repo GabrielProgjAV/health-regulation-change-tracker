@@ -31,6 +31,7 @@ M0 (Day 1 scaffolding) is complete.
 | Validator: missing container, numbering gaps, anchors vs headings, own articles cited but absent | PR #33 |
 | Acts published incomplete (ADR 0004): `hrct parse` validates again, "cobertura insuficiente", entry-into-force warning | PR #34 |
 | 8 acts with verified URLs added to the corpus (10 in total) | PR #35 |
+| P1: text quoted for another act (part of #6, ADR 0005) | PR #36 |
 
 ## In progress
 
@@ -38,8 +39,7 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| P1: text quoted for another act (#6, ADR 0005) | PR open |
-| P2: text given by another act (#5) | Next PR. A change inside quoted text must stay "to review", with the evidence of each act |
+| P2: text given by another act (#5, ADR 0002) and list of changes to review (ADR 0005) | PR open |
 | P3: warnings for images and for annexes that are not on the page (#6) | After P2 |
 | #4 Long acts split in parts | Not seen yet |
 
@@ -59,7 +59,8 @@ M0 (Day 1 scaffolding) is complete.
 - **robots.txt policy** (ADR 0003), including redirects: up to 5, same server only, never from
   `https` down to `http`.
 - **Unrecognised `<...>` text** (ADR 0002): set apart as `NEEDS_REVIEW`, never `BODY` or evidence.
-- **"Text as amended by another act"**: marked on its own PR, after the parser and validator ones.
+- **Text given by another act** (ADR 0002): marked and not extracted. Notes only mark, they never create
+  changes. Changes written in marked text go to a review list, credited to no act.
 - **Acts published incomplete** (ADR 0004): no changes extracted from them, "cobertura insuficiente";
   changes that complete acts make to them are still shown. Manual transcription later, in M2.
 - **Labels** (ADR 0001, 0004): two separate facts per act, changes received and coverage. The model
@@ -72,7 +73,7 @@ M0 (Day 1 scaffolding) is complete.
 1. **Can hand-transcribed text of missing articles be committed to the repo?** (ADR 0004, M2)
 2. **Corpus list of 12-15 acts** (#7).
 3. **Annotation guide open questions** (#9): MODIFICA vs SUSTITUYE for "quedará así", generic
-   repeal clauses, annexes, deferred dates, self-changes.
+   repeal clauses, annexes, deferred dates, self-changes, changes inside quoted text.
 4. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
    or drop.
 
@@ -89,13 +90,13 @@ M0 (Day 1 scaffolding) is complete.
   download 558 and 1884 again, because the cache only holds pages that were VALID that day.
 - **Editorial notes in plain text** (#5): confirmed on real pages. Detected by their `<...>` text;
   a note written without `<` would still leak into BODY (ADR 0002).
-- **Consolidated text**: the normogram shows articles as amended by later acts (seen in article 21 of
-  Res. 2275 de 2023), so BODY is not always the text as issued.
+- **Consolidated text**: the normogram shows articles as amended by later acts. They are marked only if a
+  recognised note says so; an amended article without that note would pass as original.
 - **Note boxes are empty in the HTML**: the text before an amendment may be there, but we cannot see it.
 - **Quoted text without a closing mark** (Res. 1885 and 1886 de 2024): own text placed after it would be
   marked as quoted too (ADR 0005).
-- **Repeals credited to the wrong act**: article 20 of Res. 2335 de 2023 is BODY, but its text is the one
-  given by Res. 1886 de 2024. It must be marked before any extractor runs.
+- **Repeals not credited yet**: those of article 20 of Res. 2335 de 2023 are in the review list until
+  question 6 of the annotation guide is decided (#9). The demo cannot show them as events before that.
 - **Content only in images**: the field tables of the annex of Res. 1886 de 2024 are 10 images; the parser
   drops them without a warning.
 - **Parser based on 10 real pages**: long acts split in parts, spelled-out headings and other note
