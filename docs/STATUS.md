@@ -35,6 +35,10 @@ M0 (Day 1 scaffolding) is complete.
 | P2: text given by another act (part of #5, ADR 0002) and list of changes to review (ADR 0005) | PR #38 |
 | Bug: text lost on Windows after bytes that are not UTF-8 (Res. 1884 de 2024: 116 of 282 BODY blocks); CI also on Windows | PR #39 |
 | P3: warnings for images and for annexes that are not on the page (part of #6) | PR #40 |
+| Annotation sheet and its converter (part of #10), answers of #9, rule for annexes | PR #41 |
+| Exact text check: page against blocks | PR #42 |
+| Four failures found by an external review: act in the title, sha256 of the archived file, notes with two possible ends, pages without article anchors | PR #44 |
+| Annotation sheet: act without capture marked as reviewed, contradicting `Entidad`, formulas without result; what is read (guide) | PR #45 |
 
 ## In progress
 
@@ -42,7 +46,7 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Annotation sheet and its converter (#10), answers of #9, rule for annexes | PR open |
+| Rules-based extractor and `hrct extract` (#13) | PR open |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
@@ -50,7 +54,7 @@ M0 (Day 1 scaffolding) is complete.
 | Milestone | Issues |
 |---|---|
 | M2 Gold annotations | #10 Loader of the gold files · #11 Annotate by hand · #12 Freeze the evaluation set · Manual transcription of articles missing in the source (ADR 0004, no issue yet) |
-| M3 Rules extractor | #13 Rules-based extractor · #14 Evaluation metrics |
+| M3 Rules extractor | #14 Evaluation metrics |
 | M5 Static site & demo | #17 Static site · #18 Demo without API key |
 | M6 Portfolio polish | #19 Portfolio polish |
 | M4 LLM extractor & comparison | #15 LLM-assisted extractor · #16 Compare extractors |
@@ -72,17 +76,26 @@ M0 (Day 1 scaffolding) is complete.
   complete.
 - **Annotation guide** (#9): the six questions are decided. Outside articles only an annex can be
   the target of a change.
+- **Lost text**: a second reader compares the text of the page with all the blocks. Any difference is
+  INCOMPLETE, without tolerance: a repeal can be a paragraph of 150 characters.
+- **What is annotated** (#11): only the articles, in blocks that are not marked. Same scope as the rules
+  extractor. Metrics on the first 10 acts are shown as "desarrollo", never as the final result.
+- **Rules extractor** (#13): only orders in unmarked blocks of the articles. A change repeated in two
+  articles is one event. An order that names no concrete act gives no event and is listed apart. To
+  compare with the gold set, acts are matched by type, number and year, and the article where the change
+  is written does not count.
 - **Gold set format** (#10): a spreadsheet converted into JSONL. The sheet is never committed.
 - **Test set** (#12): the current 10 acts are for development. 2 or 3 new ones only for measuring: their
   content is not shown and no extractor is adjusted with them.
 - **Note boxes filled by JavaScript** (`.js` files): not downloaded for now.
+- **Parser frozen** after the external review: it only changes if a real page fails. Known gaps are in one
+  issue for after the demo.
 
 ## Decisions pending (need Gabriel)
 
 1. **Can hand-transcribed text of missing articles be committed to the repo?** (ADR 0004, M2)
 2. **Corpus list of 12-15 acts** (#7).
-3. **How to measure lost text** (see Risks): proposed, waiting for approval.
-4. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
+3. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
    or drop.
 
 ## Risks
@@ -98,8 +111,6 @@ M0 (Day 1 scaffolding) is complete.
   download 558 and 1884 again, because the cache only holds pages that were VALID that day.
 - **Editorial notes in plain text** (#5): confirmed on real pages. Detected by their `<...>` text;
   a note written without `<` would still leak into BODY (ADR 0002).
-- **Text lost while reading a page**: nothing compares yet the text we read with the text of the HTML.
-  Before this was fixed, a page cut by more than half was VALID. A check is proposed, to be approved.
 - **Damaged characters in the source**: 14 in the annex of Res. 1884 de 2024. They are shown as U+FFFD; we
   do not guess what they were.
 - **Consolidated text**: the normogram shows articles as amended by later acts. They are marked only if a

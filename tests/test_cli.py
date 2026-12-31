@@ -9,6 +9,7 @@ from openpyxl import load_workbook
 from typer.testing import CliRunner
 
 from hrct.cli import app
+from hrct.fetch import DiskCache, FetchConfig
 from hrct.manifest import append_capture
 from hrct.models import Capture, CaptureStatus
 from tests.conftest import load_fixture
@@ -182,3 +183,36 @@ def test_sheet_with_a_problem_writes_nothing(workspace, tmp_path):
     assert result.exit_code == 1
     assert "PROBLEM        Cambios row 2: empty" in result.output
     assert not (data / "gold").exists()
+
+
+def test_archived_file_that_changed_is_not_used(workspace, fixture_act):
+    record, run, blocks = workspace
+    record(GOOD, 1)
+    data = blocks.parent.parent
+    (data / "raw" / "1.html").write_bytes(GOOD + b"<!-- changed -->")
+    result = run()
+    assert "raw/1.html is not the captured file" in result.output
+    assert not blocks.exists()
+
+    cache = DiskCache(FetchConfig(data_dir=data).cache_dir)
+    cache.write(fixture_act.source_url, GOOD, {})
+    result = run()
+    assert "raw/1.html is not the captured file" in result.output
+    assert blocks.is_file()
+
+
+def test_extract_writes_events_and_prints_only_totals(workspace, tmp_path):
+    record, _, blocks = workspace
+    heading = "PUBLICACIÓN.</a>".encode()
+    order = " Deróguese la Resolución 7 de 2098 y sus modificatorias.".encode()
+    assert heading in GOOD
+    record(GOOD.replace(heading, heading + order), 1)
+    data = blocks.parent.parent
+    options = ["--corpus", str(tmp_path / "corpus.yaml"), "--data-dir", str(data)]
+    result = CliRunner().invoke(app, ["extract", *options])
+    assert result.exit_code == 0, result.output
+    assert "1 candidate event(s), 1 not understood" in result.output
+    assert "2098" not in result.output
+    assert "res-7-2098" in (data / "events" / "rules.jsonl").read_text(encoding="utf-8")
+    missed = (data / "events" / "rules_not_understood.jsonl").read_text(encoding="utf-8")
+    assert "acts that are not named" in missed

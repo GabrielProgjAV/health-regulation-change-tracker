@@ -1,20 +1,24 @@
-"""Command line interface: ``hrct fetch``, ``hrct parse`` and the annotation sheet."""
+"""Command line: ``hrct fetch``, ``hrct parse``, ``hrct extract`` and the annotation sheet."""
 
 import hashlib
+import json
 import logging
 from collections.abc import Sequence
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from hrct.corpus import load_corpus
+from hrct.extract_rules import NotUnderstood, extract_changes
 from hrct.fetch import DiskCache, FetchConfig, Fetcher, FetchOutcome
 from hrct.manifest import usable_captures
 from hrct.models import (
     CHANGE_LABEL_DISPLAY_ES,
     Capture,
     CaptureStatus,
+    ChangeEvent,
     ChangeLabel,
     LegalAct,
 )
@@ -219,6 +223,8 @@ def sheet_convert(
     converted = convert_sheet(sheet, acts, results)
     for message in converted.pending:
         typer.echo(f"NOT CONVERTED  {message}")
+    for message in converted.warnings:
+        typer.echo(f"WARNING        {message}")
     for message in converted.problems:
         typer.echo(f"PROBLEM        {message}")
     if converted.problems:
@@ -238,6 +244,46 @@ def sheet_convert(
     typer.echo(
         f"{len(converted.events)} event(s) from {len(converted.reviewed)} reviewed act(s), "
         f"{len(converted.pending)} row(s) not converted -> {folder}"
+    )
+
+
+@app.command()
+def extract(
+    corpus: CorpusOpt = Path("corpus.yaml"),
+    data_dir: DataDirOpt = Path("data"),
+) -> None:
+    """Extract explicit changes with rules, no AI (data/events/rules.jsonl).
+
+    Orders that give no event go to data/events/rules_not_understood.jsonl. Only totals are
+    printed, so running it does not show answers to a person who is still annotating.
+    """
+    acts = load_corpus(corpus)
+    events: list[ChangeEvent] = []
+    not_understood: list[NotUnderstood] = []
+    read = 0
+    for act in acts:
+        result = _parse_usable(data_dir, act)
+        if result is None:
+            typer.echo(f"{act.id}: no usable capture; nothing is extracted from it")
+            continue
+        read += 1
+        extraction = extract_changes(result, acts)
+        events += extraction.events
+        not_understood += extraction.not_understood
+    folder = data_dir / "events"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, lines in (
+        ("rules.jsonl", [e.model_dump_json() for e in events]),
+        (
+            "rules_not_understood.jsonl",
+            [json.dumps(asdict(n), ensure_ascii=False) for n in not_understood],
+        ),
+    ):
+        text = "".join(line + "\n" for line in lines)
+        (folder / name).write_text(text, encoding="utf-8", newline="\n")
+    typer.echo(
+        f"{read} act(s) read: {len(events)} candidate event(s), "
+        f"{len(not_understood)} not understood -> {folder}"
     )
 
 
@@ -302,11 +348,14 @@ def _print_check_warnings(check: CaptureCheck, already_shown: Sequence[str] = ()
 
 
 def _load_capture_body(data_dir: Path, capture: Capture) -> bytes | None:
-    """Raw archived body of a capture, falling back to the cache if the hash matches."""
+    """Archived body of a capture, or its cached copy. Only if it has the recorded sha256."""
     if capture.raw_path:
         raw = data_dir / capture.raw_path
         if raw.is_file():
-            return raw.read_bytes()
+            body = raw.read_bytes()
+            if hashlib.sha256(body).hexdigest() == capture.content_sha256:
+                return body
+            typer.echo(f"  WARNING: {capture.raw_path} is not the captured file (sha256); not used")
     cache = DiskCache(FetchConfig(data_dir=data_dir).cache_dir)
     if cache.has(capture.url):
         body = cache.read(capture.url)

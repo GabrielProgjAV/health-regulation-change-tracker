@@ -4,7 +4,7 @@ Read this first, then open only the files you need. Keep it in sync: every PR th
 or changes a public function or class updates this file.
 
 Dependency order (lower modules never import higher ones):
-`normalize` → `models` → `parse` → `validate_capture`, `review`, `sheet` → `manifest`, `corpus` → `fetch` → `cli`.
+`normalize` → `models` → `parse`, `text_check` → `validate_capture`, `review`, `sheet`, `extract_rules` → `manifest`, `corpus` → `fetch` → `cli`.
 
 ---
 
@@ -69,7 +69,7 @@ normogram pages (see its docstring and `TODO(real-html)`).
 - `ARTICLE_RE`, `PARAGRAPH_RE`, `NUMERAL_RE`, `LITERAL_RE`, `CHAPTER_RE`, `ANNEX_RE`, `CLOSING_RE` —
   unit and section heading regexes.
 - `KNOWN_NOTE_RE` — openings of inline `<...>` notes; any other `<` text is `NEEDS_REVIEW`.
-- `ParseResult` — `act_id`, `title`, `blocks`, `warnings`, `container_found`, `article_labels`,
+- `ParseResult` — `act_id`, `title`, `blocks`, `warnings`, `container_found`, `article_anchors`, `article_labels`,
   `heading_mismatches`; properties `body_blocks`, `note_blocks`, `review_blocks`, `quoted_blocks`, `unquoted_blocks`,
   `extraction_blocks` (the only ones an extractor may read), `article_count`, `body_text_length`.
 - `parse_html(html, act_id, config=DEFAULT_CONFIG)` — split a page into BODY / EDITORIAL_NOTE /
@@ -81,6 +81,14 @@ normogram pages (see its docstring and `TODO(real-html)`).
 - `find_title(soup, config=DEFAULT_CONFIG)` — first non-empty title selector match, else `<title>`.
 
 Depends on: `models`, `normalize`. Tests: `tests/test_parse.py` (`find_title` indirectly).
+
+## `text_check.py`
+Second reading of a page with the standard library, to notice text that the parser lost.
+- `text_difference(html, selectors, blocks)` — characters (without spaces) of the panel that are in no
+  block, and characters only the blocks have. Any difference makes a capture INCOMPLETE.
+- `panel_text(html, selectors)` — text of the act's panel; only `tag.class` selectors.
+
+Depends on: `models`. Tests: `tests/test_text_check.py`.
 
 ## `validate_capture.py`
 Decides whether a downloaded page is VALID, INVALID or INCOMPLETE. INCOMPLETE also covers a missing
@@ -98,7 +106,7 @@ in these checks.
 - `validate_capture(body, http_status, *, act=None, previous_body_text_length=None,
   min_length_ratio=..., parse_config=...)` — apply all rules and return a `CaptureCheck`.
 
-Depends on: `models`, `normalize`, `parse`. Tests: `tests/test_validate_capture.py`.
+Depends on: `models`, `normalize`, `parse`, `text_check`. Tests: `tests/test_validate_capture.py`.
 
 ## `review.py`
 Changes written in quoted text or in text given by another act, so they are not lost (ADR 0005).
@@ -111,7 +119,8 @@ Depends on: `models`, `parse`. Tests: `tests/test_review.py`.
 Annotation spreadsheet (#10): tabs `Lectura`, `Cambios` and `Control`. See `docs/annotation-guide.md`.
 - `create_sheet(path, acts)` — empty sheet from `(LegalAct, ParseResult | None)` pairs; never overwrites.
 - `convert_sheet(path, corpus, results)` — read a filled-in sheet into a `SheetConversion`.
-- `SheetConversion` — `events`, `reviewed`, `problems` (to fix) and `pending` (left out, with the reason).
+- `SheetConversion` — `events`, `reviewed`, `problems` (to fix), `pending` (left out, with
+  the reason) and `warnings` (converted, worth a second look).
 - `read_part(text)` — "art 5 par 2 lit b" → `UnitRef`.
 - `act_name(act)` — "Resolución 9001 de 2099".
 - Tab, column and drop-down names: `READING`, `CHANGES`, `CONTROL`, `*_COLUMNS`, `EFFECTS`, `SCOPES`...
@@ -158,6 +167,16 @@ last VALID body, manifest and raw archive.
 Depends on: `hrct.__version__`, `manifest`, `models`, `validate_capture`.
 Tests: `tests/test_fetch.py` (`RateLimiter` and `DiskCache` through `Fetcher`).
 
+## `extract_rules.py`
+Rules-based extractor (#13). Reads only `extraction_blocks` inside articles, sentence by sentence.
+- `extract_changes(result, corpus)` — `Extraction` of one act. The same change in two articles is one
+  event with both blocks; an unclear part is UNRESOLVED, never the whole act.
+- `Extraction` — `events` (CANDIDATE, `extractor: RULES`) and `not_understood`.
+- `NotUnderstood` — `block_id`, `reason`, `text`: an order that gives no event ("y sus modificatorias").
+- `UNKNOWN_ISSUER` — "unknown", issuer of acts outside the corpus.
+
+Depends on: `models`, `parse`. Tests: `tests/test_extract_rules.py`.
+
 ## `cli.py`
 Typer CLI, entry point `hrct`.
 - `app` — the Typer application.
@@ -167,10 +186,12 @@ Typer CLI, entry point `hrct`.
   of each act; otherwise "cobertura insuficiente" and no blocks. Output in
   `data/blocks/<act_id>.jsonl`, or a local file with `--html` + `--act-id` (`--show N`).
   Changes to review go to `data/review.jsonl` (not with `--only`).
+- `extract` command (`extract(...)`) — rules-based events in `data/events/rules.jsonl`; orders that give no
+  event in `rules_not_understood.jsonl`. Prints only totals.
 - `sheet-new` command (`sheet_new(...)`) — create the annotation sheet; `--sheet`, `--only`.
 - `sheet-convert` command (`sheet_convert(...)`) — sheet → `data/gold/*.jsonl`; `--sheet`, `--out`.
 
-Depends on: `corpus`, `fetch`, `manifest`, `models`, `parse`, `review`, `sheet`,
+Depends on: `corpus`, `extract_rules`, `fetch`, `manifest`, `models`, `parse`, `review`, `sheet`,
 `validate_capture`.
 Tests: `tests/test_cli.py` (all but `fetch`).
 
