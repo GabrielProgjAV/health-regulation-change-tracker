@@ -44,6 +44,9 @@ contradicts the act of the corpus with the same type, number and year.
   building the parser, and one of them is the worked example below.
 - 2 or 3 **new acts are kept only for measuring**. Their content is not shown or discussed, and no
   extractor or rule is adjusted with them.
+- The test acts have `eval_group: prueba` in `corpus.yaml` and their own sheet, `annotation-prueba.xlsx`
+  (`hrct sheet-new --test`, `hrct sheet-convert --test`). They are annotated **before** the extractor runs on
+  them; `hrct extract` leaves them out.
 - Metrics on the first 10 acts are always shown as **"desarrollo"**, never as the final result. The
   final result comes only from the new acts.
 - `data/annotation/` and `data/gold/` are not read by anyone who develops an extractor.

@@ -216,3 +216,29 @@ def test_extract_writes_events_and_prints_only_totals(workspace, tmp_path):
     assert "res-7-2098" in (data / "events" / "rules.jsonl").read_text(encoding="utf-8")
     missed = (data / "events" / "rules_not_understood.jsonl").read_text(encoding="utf-8")
     assert "acts that are not named" in missed
+
+
+def test_test_acts_have_their_own_sheet_and_gold_folder(workspace, tmp_path, fixture_act):
+    record, _, blocks = workspace
+    record(GOOD, 1)
+    data, sheet = blocks.parent.parent, tmp_path / "test-sheet.xlsx"
+    corpus = tmp_path / "corpus.yaml"
+    options = ["--corpus", str(corpus), "--data-dir", str(data)]
+    sheet_options = [*options, "--sheet", str(sheet)]
+    assert CliRunner().invoke(app, ["sheet-new", "--test", *sheet_options]).exit_code == 1
+
+    act = fixture_act.model_dump(mode="json") | {"eval_group": "prueba"}
+    corpus.write_text(yaml.safe_dump({"acts": [act]}), encoding="utf-8")
+    assert CliRunner().invoke(app, ["sheet-new", *sheet_options]).exit_code == 1
+    assert CliRunner().invoke(app, ["sheet-new", "--test", *sheet_options]).exit_code == 0
+    book = load_workbook(sheet)
+    book["Control"]["D2"] = "sí"
+    book.save(sheet)
+
+    wrong = CliRunner().invoke(app, ["sheet-convert", *sheet_options])
+    assert "check --test" in wrong.output
+    assert not (data / "gold").exists()
+    assert CliRunner().invoke(app, ["sheet-convert", "--test", *sheet_options]).exit_code == 0
+    assert [p.name for p in (data / "gold").iterdir()] == ["prueba"]
+    extracted = CliRunner().invoke(app, ["extract", *options])
+    assert "0 act(s) read" in extracted.output

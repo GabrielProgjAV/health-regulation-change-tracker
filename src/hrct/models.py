@@ -59,6 +59,11 @@ ACT_TYPE_SLUG: dict[ActType, str] = {
 }
 
 
+class EvalGroup(StrEnum):
+    DEVELOPMENT = "desarrollo"  # seen while writing the parser and the rules
+    TEST = "prueba"  # only for the final result
+
+
 class LegalAct(_Frozen):
     """A regulation in the corpus. ``id`` is canonical, e.g. ``co-minsalud-res-2275-2023``."""
 
@@ -69,6 +74,7 @@ class LegalAct(_Frozen):
     issuer: str = Field(min_length=1)
     source_url: Annotated[str, StringConstraints(pattern=r"^https://")]
     url_to_verify: bool = True
+    eval_group: EvalGroup = EvalGroup.DEVELOPMENT
 
     @model_validator(mode="after")
     def _id_matches_fields(self) -> Self:

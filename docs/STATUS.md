@@ -39,6 +39,7 @@ M0 (Day 1 scaffolding) is complete.
 | Exact text check: page against blocks | PR #42 |
 | Four failures found by an external review: act in the title, sha256 of the archived file, notes with two possible ends, pages without article anchors | PR #44 |
 | Annotation sheet: act without capture marked as reviewed, contradicting `Entidad`, formulas without result; what is read (guide) | PR #45 |
+| Rules-based extractor and `hrct extract` (#13) | PR #46 |
 
 ## In progress
 
@@ -46,7 +47,7 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Rules-based extractor and `hrct extract` (#13) | PR open |
+| Metrics and `hrct evaluate` (#14) | PR open |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
@@ -84,6 +85,12 @@ M0 (Day 1 scaffolding) is complete.
   articles is one event. An order that names no concrete act gives no event and is listed apart. To
   compare with the gold set, acts are matched by type, number and year, and the article where the change
   is written does not count.
+- **Metrics** (#14): a hit needs the same act, affected act, effect, scope and part. A wrong part is one
+  false positive and one missed change. Order: extractor, metrics, development result, one round of
+  corrections explained before making them, frozen commit, new acts. `--final` runs once, and its
+  report (ids and counts, no legal text) is published as it comes out. A new act that cannot be read
+  completely does not count, and the parser is not changed for it. The comparison with editorial notes
+  is for after the demo.
 - **Gold set format** (#10): a spreadsheet converted into JSONL. The sheet is never committed.
 - **Test set** (#12): the current 10 acts are for development. 2 or 3 new ones only for measuring: their
   content is not shown and no extractor is adjusted with them.
