@@ -301,6 +301,14 @@ class ChangeEvent(_Frozen):
         return self
 
 
+class AnnotatedAct(_Frozen):
+    """An act a person has read completely, so an act without events really has none."""
+
+    act_id: ActId
+    reviewed_on: date | None = None
+    minutes: int | None = Field(default=None, ge=0)
+
+
 class EvidenceOrigin(StrEnum):
     QUOTED = "QUOTED"  # an act quotes it as new text for the article
     TEXT_FROM_ANOTHER_ACT = "TEXT_FROM_ANOTHER_ACT"  # the article itself, as another act left it

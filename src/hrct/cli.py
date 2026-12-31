@@ -1,4 +1,4 @@
-"""Command line interface: ``hrct fetch`` and ``hrct parse``."""
+"""Command line interface: ``hrct fetch``, ``hrct parse`` and the annotation sheet."""
 
 import hashlib
 import logging
@@ -20,6 +20,7 @@ from hrct.models import (
 )
 from hrct.parse import ParseResult, parse_html
 from hrct.review import changes_to_review
+from hrct.sheet import convert_sheet, create_sheet
 from hrct.validate_capture import CaptureCheck, validate_capture
 
 app = typer.Typer(
@@ -172,6 +173,78 @@ def parse_cmd(
 
     if missing:
         raise typer.Exit(code=1)
+
+
+SheetArg = Annotated[Path, typer.Option("--sheet", help="Annotation spreadsheet (.xlsx).")]
+DEFAULT_SHEET = Path("data/annotation/annotation.xlsx")
+
+
+@app.command("sheet-new")
+def sheet_new(
+    corpus: CorpusOpt = Path("corpus.yaml"),
+    data_dir: DataDirOpt = Path("data"),
+    sheet: SheetArg = DEFAULT_SHEET,
+    only: OnlyOpt = None,
+) -> None:
+    """Create an empty annotation sheet from the captured acts. Never overwrites one."""
+    acts = [(act, _parse_usable(data_dir, act)) for act in _select(load_corpus(corpus), only)]
+    try:
+        create_sheet(sheet, acts)
+    except FileExistsError:
+        typer.echo(f"{sheet} already exists and may hold annotations; nothing was written")
+        raise typer.Exit(code=1) from None
+    for act, result in acts:
+        if result is None:
+            typer.echo(f"{act.id}: no usable capture; listed in Control, not annotated")
+    typer.echo(f"created {sheet} with {sum(r is not None for _, r in acts)} act(s) to read")
+
+
+@app.command("sheet-convert")
+def sheet_convert(
+    corpus: CorpusOpt = Path("corpus.yaml"),
+    data_dir: DataDirOpt = Path("data"),
+    sheet: SheetArg = DEFAULT_SHEET,
+    out: Annotated[
+        Path | None, typer.Option("--out", help="Output folder. Default: <data-dir>/gold.")
+    ] = None,
+) -> None:
+    """Convert the annotation sheet into events.jsonl and annotated_acts.jsonl.
+
+    With any problem nothing is written, so a half-converted sheet is never used.
+    """
+    if not sheet.is_file():
+        raise typer.BadParameter(f"{sheet} does not exist", param_hint="--sheet")
+    acts = load_corpus(corpus)
+    results = [r for act in acts if (r := _parse_usable(data_dir, act)) is not None]
+    converted = convert_sheet(sheet, acts, results)
+    for message in converted.pending:
+        typer.echo(f"NOT CONVERTED  {message}")
+    for message in converted.problems:
+        typer.echo(f"PROBLEM        {message}")
+    if converted.problems:
+        typer.echo(f"{len(converted.problems)} problem(s) to fix; nothing was written")
+        raise typer.Exit(code=1)
+    folder = out or data_dir / "gold"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, items in (
+        ("events.jsonl", converted.events),
+        ("annotated_acts.jsonl", converted.reviewed),
+    ):
+        (folder / name).write_text(
+            "".join(item.model_dump_json() + "\n" for item in items),
+            encoding="utf-8",
+            newline="\n",
+        )
+    typer.echo(
+        f"{len(converted.events)} event(s) from {len(converted.reviewed)} reviewed act(s), "
+        f"{len(converted.pending)} row(s) not converted -> {folder}"
+    )
+
+
+def _parse_usable(data_dir: Path, act: LegalAct) -> ParseResult | None:
+    captures = usable_captures(FetchConfig(data_dir=data_dir).manifest_path, act.id)
+    body, _ = _usable_body(data_dir, captures, act)
+    return parse_html(body, act.id) if body is not None else None
 
 
 def _report_changes_to_review(results: list[ParseResult], path: Path, *, write: bool) -> None:

@@ -1,12 +1,38 @@
 # Annotation guide (DRAFT)
 
-> Status: draft for day 1. To be reviewed and completed after reading the real acts of the
-> corpus. Every rule here must be checked against real examples before the frozen test set is
-> built.
+> Status: questions 1-6 decided by Gabriel on 2026-12-31 (#9). Only how the model names an annex is
+> still to be approved.
 
 This guide explains how to annotate `ChangeEvent`s **by hand** (`extractor: MANUAL`). The manual
 annotations become the gold set used to compare the rules-based extractor and the LLM-assisted
 extractor.
+
+## How to annotate
+
+1. `uv run hrct sheet-new` creates `data/annotation/annotation.xlsx`. It never overwrites a sheet, and
+   the sheet is never committed because it holds legal text.
+2. **Lectura**: read one act at a time. Column `Zona` tells articles from annexes, and `Marca` says if
+   the block is quoted (`Citado`) or was given by another act (`Dado por otra norma`). The sheet does
+   not name that other act and highlights nothing, so it does not suggest answers.
+3. **Cambios**: one row per change.
+   - `Bloques de evidencia`: ids copied from Lectura, separated by spaces or commas.
+   - `Norma afectada`: like "Resolución 9000 de 2099". `Entidad` (e.g. minsalud) only if that act is not
+     in the corpus.
+   - `Parte afectada`: like "art 5 par 2 num 1 lit b", "art 5 par único" or "anexo 1".
+   - `Duda`: "sí" leaves the row out until the doubt is solved.
+4. **Control**: mark `Revisada` with "sí" when an act is completely read, also if it changes nothing.
+   Rows of an act that is not marked are not converted.
+5. `uv run hrct sheet-convert` writes `data/gold/events.jsonl` and `data/gold/annotated_acts.jsonl`. With any
+   problem it lists the rows to fix and writes nothing.
+
+An act without a complete capture is listed in Control as "no se anota" (ADR 0004).
+
+## Development and test acts (#12)
+
+- The first 10 acts of the corpus are for **development**: their text has been read and discussed while
+  building the parser, and one of them is the worked example below.
+- 2 or 3 **new acts are kept only for measuring**. Their content is not shown or discussed, and no
+  extractor or rule is adjusted with them.
 
 ## Golden rules
 
@@ -73,18 +99,15 @@ Per the project notes, *Resolución 948 de 2026, artículo 23, deroga las Resolu
 Evidence: the `BODY` block(s) of article 23 (e.g. `res-948-2026/art-23/p-1`). The issuer prefix
 of 558/2024 and 1884/2024 must be checked before writing their ids.
 
-## Open questions (to decide with real examples)
+## Decided questions (#9)
 
-1. "Modifíquese el artículo 5, el cual quedará así: ..." replaces the whole text of the article
-   but uses the verb *modificar*. Annotate `MODIFICA` (literal verb) or `SUSTITUYE` (actual
-   effect)? Current proposal: literal verb, and note the case.
-2. Generic repeal clauses ("deroga las disposiciones que le sean contrarias") have no
-   identifiable target: proposal is **no event**. Confirm.
-3. Changes to annexes (anexos técnicos): how to name the target unit.
-4. Repeals with deferred effect ("a partir del ..."): only fill `effective_date` if the date is
-   explicit in the text.
-5. An act that changes itself (e.g. transitional articles): in scope or not?
-6. A change written inside quoted text. Article 20 of Resolución 2335 de 2023 repeals other acts, and its
-   current text was given by Resolución 1886 de 2024 (before, by Resolución 636 de 2024). Which act is the
-   source of those repeals: the one whose article it is, the one that wrote the text, or both? Until
-   it is decided they stay in the review list (ADR 0005), credited to no act.
+1. "Modifíquese el artículo 5, el cual quedará así: ...": **`MODIFICA`**, the literal verb, even if the
+   whole text is replaced.
+2. Generic repeal clauses ("deroga las disposiciones que le sean contrarias"): **no event**.
+3. Changes to annexes: **the annex is the affected part** (`Una parte`, "anexo 1"). Annotate them now;
+   the converter keeps those rows as "not converted" until the model rule is approved.
+4. Deferred effect: `effective_date` **only for an exact date** in the text, not for a term such as "six
+   months later".
+5. An act that changes itself: **out of scope**.
+6. A change written inside marked text (quoted, or given by another act): **stays in the review list and
+   is not evaluated** (ADR 0005). If it is annotated, the converter leaves it out and says so.

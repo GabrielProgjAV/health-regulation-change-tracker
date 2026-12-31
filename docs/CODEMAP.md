@@ -4,7 +4,7 @@ Read this first, then open only the files you need. Keep it in sync: every PR th
 or changes a public function or class updates this file.
 
 Dependency order (lower modules never import higher ones):
-`normalize` → `models` → `parse` → `validate_capture`, `review` → `manifest`, `corpus` → `fetch` → `cli`.
+`normalize` → `models` → `parse` → `validate_capture`, `review`, `sheet` → `manifest`, `corpus` → `fetch` → `cli`.
 
 ---
 
@@ -51,6 +51,7 @@ Pydantic v2 domain models and enums; validation rules for acts, captures, blocks
 - `Extractor` — enum `RULES | LLM | MANUAL`.
 - `ChangeEvent` — an explicit change; `SPECIFIC_UNIT` needs a non-empty `target_unit`,
   `WHOLE_ACT` forbids it, evidence must be BODY blocks of the source act.
+- `AnnotatedAct` — an act a person read completely (`reviewed_on`, `minutes`).
 - `EvidenceOrigin` — enum `QUOTED | TEXT_FROM_ANOTHER_ACT`.
 - `ReviewEvidence`, `ReviewItem` — an article that mentions a change in marked text, with the evidence
   of each act. Not an event: it credits no act (ADR 0005).
@@ -106,6 +107,17 @@ Changes written in quoted text or in text given by another act, so they are not 
 
 Depends on: `models`, `parse`. Tests: `tests/test_review.py`.
 
+## `sheet.py`
+Annotation spreadsheet (#10): tabs `Lectura`, `Cambios` and `Control`. See `docs/annotation-guide.md`.
+- `create_sheet(path, acts)` — empty sheet from `(LegalAct, ParseResult | None)` pairs; never overwrites.
+- `convert_sheet(path, corpus, results)` — read a filled-in sheet into a `SheetConversion`.
+- `SheetConversion` — `events`, `reviewed`, `problems` (to fix) and `pending` (left out, with the reason).
+- `read_part(text)` — "art 5 par 2 lit b" → `UnitRef`.
+- `act_name(act)` — "Resolución 9001 de 2099".
+- Tab, column and drop-down names: `READING`, `CHANGES`, `CONTROL`, `*_COLUMNS`, `EFFECTS`, `SCOPES`...
+
+Depends on: `models`, `parse`, openpyxl. Tests: `tests/test_sheet.py`.
+
 ## `manifest.py`
 Append-only log of captures in `data/manifest.jsonl` (one `Capture` per line).
 - `append_capture(path, capture)` — append one capture as a JSON line.
@@ -155,9 +167,12 @@ Typer CLI, entry point `hrct`.
   of each act; otherwise "cobertura insuficiente" and no blocks. Output in
   `data/blocks/<act_id>.jsonl`, or a local file with `--html` + `--act-id` (`--show N`).
   Changes to review go to `data/review.jsonl` (not with `--only`).
+- `sheet-new` command (`sheet_new(...)`) — create the annotation sheet; `--sheet`, `--only`.
+- `sheet-convert` command (`sheet_convert(...)`) — sheet → `data/gold/*.jsonl`; `--sheet`, `--out`.
 
-Depends on: `corpus`, `fetch`, `manifest`, `models`, `parse`, `review`, `validate_capture`.
-Tests: `tests/test_cli.py` (`parse` command only).
+Depends on: `corpus`, `fetch`, `manifest`, `models`, `parse`, `review`, `sheet`,
+`validate_capture`.
+Tests: `tests/test_cli.py` (all but `fetch`).
 
 ---
 
