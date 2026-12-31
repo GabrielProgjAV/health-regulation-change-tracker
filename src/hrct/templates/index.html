@@ -3,12 +3,13 @@
 {% set featured = sources[data.featured] %}
 {% block title %}Qué normas de facturación en salud han cambiado{% endblock %}
 {% block content %}
+<div class="hero">
 <h1>¿Qué normas de facturación en salud han cambiado, y dónde lo dice?</h1>
 <p class="lead">Unas normas cambian a otras, y es fácil perderse. Aquí ves cuál cambió a cuál y el párrafo exacto que lo ordena.</p>
 <p>No es asesoría legal ni dice si una norma sigue aplicando.</p>
+</div>
 
 <section class="featured" aria-labelledby="caso">
-  <p class="kicker">Un caso</p>
   <h2 id="caso">Qué le pasó {{ to(featured.act_id) }} {{ featured.name }}</h2>
   <ol class="timeline">
     <li><span class="year">{{ featured.act_id.split("-")[2] }}</span> <p>Se expide.</p></li>
@@ -24,20 +25,26 @@
 
 <section aria-labelledby="lista">
   <h2 id="lista">Las {{ data.acts|length }} normas que seguimos</h2>
+  <p>Encontramos {{ data.changes|length }} cambios. Abre una norma para ver el párrafo que ordena cada uno.</p>
+  {% set incomplete = data.acts|rejectattr("complete")|list %}
+  {% if incomplete %}
+  <p class="notice">Ojo: no pudimos confirmar que {% if incomplete|length == 1 %}1 norma del corpus esté completa{% else %}{{ incomplete|length }} normas del corpus estén completas{% endif %}. Podría haber cambios que no vemos.</p>
+  {% endif %}
   <ul class="cards">
     {% for act in data.acts %}
     <li>
-      <h3><a href="normas/{{ act.act_id }}.html">{{ act.name }}</a></h3>
-      {% if act.summary %}
-      <p class="summary">{{ act.summary }}</p>
-      {% endif %}
-      {{ parts.badge(act) }}
-      {% for last in received(act)[-1:] %}
-      <p class="small">{{ last.year }}: {{ pronoun(last.source, "el") }} {{ act_name(last.source) }} {{ parts.what(last)|trim }}.</p>
-      {% endfor %}
-      {% if parts.caveat(act)|trim %}
-      <p class="small">{{ parts.caveat(act)|trim }}</p>
-      {% endif %}
+      <div class="which">
+        <h3><a href="normas/{{ act.act_id }}.html">{{ act.name }}</a></h3>
+        {% if act.summary %}
+        <p class="summary">{{ act.summary }}</p>
+        {% endif %}
+      </div>
+      <div class="state">
+        {{ parts.badge(act) }}
+        {% for last in received(act)[-1:] %}
+        <p class="small">{{ last.year }}: {{ pronoun(last.source, "el") }} {{ act_name(last.source) }} {{ parts.what(last)|trim }}.</p>
+        {% endfor %}
+      </div>
       {{ parts.outgoing(act) }}
     </li>
     {% endfor %}

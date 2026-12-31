@@ -4,12 +4,16 @@
 {% set others = made(act) %}
 {% block title %}{{ act.name }}: qué cambios tiene{% endblock %}
 {% block content %}
+<p class="crumbs"><a href="{{ root }}index.html">Normas</a> <span aria-hidden="true">/</span> {{ act.name }}</p>
 <h1>{{ act.name }}</h1>
 {% if act.summary %}
 <p class="lead">{{ act.summary }}</p>
 {% endif %}
-{{ parts.badge(act, coverage=false) }}
-{{ parts.outgoing(act, link=true) }}
+<div class="record">
+  {{ parts.badge(act, coverage=false) }}
+  {{ parts.outgoing(act, link=true) }}
+  <p><a href="{{ act.url }}">Ver la norma en la fuente</a></p>
+</div>
 {% if not act.complete %}
 <p class="notice"><strong>Cobertura insuficiente.</strong> No pudimos confirmar que el texto de esta norma esté completo. Mostramos los cambios que otras le hacen, pero no podemos saber {{ "todos los que" if others else "cuáles" }} hace ella.</p>
 {% endif %}
@@ -51,6 +55,4 @@
   {% endif %}
 </section>
 {% endif %}
-
-<p><a href="{{ act.url }}">Ver la norma en la fuente</a></p>
 {% endblock %}

@@ -10,8 +10,9 @@
 </dl>
 {% endmacro %}
 {% block content %}
+<div class="text">
 <h1>Cómo funciona</h1>
-<ol>
+<ol class="steps">
   <li>Guardamos la página de cada norma, con su fecha. La fuente es el <a href="https://normograma.supersalud.gov.co/">normograma de la Superintendencia Nacional de Salud</a>.</li>
   <li>Separamos el texto de la norma de las notas del editor. Las notas no cuentan como prueba.</li>
   <li>Una persona lee los artículos y anota cada cambio que ordenan, con su párrafo. Solo eso se publica aquí.</li>
@@ -19,7 +20,7 @@
 </ol>
 
 <h2>Qué significa cada cambio</h2>
-<dl>
+<dl class="terms">
   <dt>Deroga</dt><dd>Elimina una norma o una de sus partes.</dd>
   <dt>Modifica</dt><dd>Cambia el texto de una parte.</dd>
   <dt>Sustituye</dt><dd>Reemplaza una parte por un texto nuevo.</dd>
@@ -46,4 +47,5 @@
   <p>Con las normas que usamos para escribir las reglas. Es normal que aquí acierte más.</p>
   {% if data.development %}{{ score(data.development) }}{% else %}<p><strong>Todavía no se ha medido.</strong></p>{% endif %}
 </section>
+</div>
 {% endblock %}

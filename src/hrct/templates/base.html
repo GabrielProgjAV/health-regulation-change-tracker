@@ -12,18 +12,24 @@
   {% if data.fictional %}
   <p class="banner">Datos ficticios de prueba. Ninguna de estas normas existe.</p>
   {% endif %}
-  <header>
+  <p class="independent"><span>Proyecto independiente. No es una página oficial del gobierno.</span></p>
+  <header class="site">
+    <div class="wrap">
+    <p class="brand"><a href="{{ root }}index.html">Cambios en normas de facturación en salud</a></p>
     <nav aria-label="Principal">
       <a href="{{ root }}index.html"{% if page == "index.html" %} aria-current="page"{% endif %}>Normas</a>
       <a href="{{ root }}como-funciona.html"{% if page == "como-funciona.html" %} aria-current="page"{% endif %}>Cómo funciona</a>
     </nav>
+    </div>
   </header>
-  <main id="contenido" tabindex="-1">
+  <main id="contenido" class="wrap" tabindex="-1">
 {% block content %}{% endblock %}
   </main>
   <footer>
+    <div class="wrap">
     <p>No es asesoría legal ni dice si una norma sigue aplicando. Consulta siempre la fuente oficial.</p>
     <p class="author"><a href="{{ project_url }}">Hecho por Gabriel Ramos</a></p>
+    </div>
   </footer>
 </body>
 </html>
