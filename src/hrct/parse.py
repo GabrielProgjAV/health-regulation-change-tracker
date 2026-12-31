@@ -152,6 +152,7 @@ class ParseResult:
     blocks: list[Block]
     warnings: list[str] = field(default_factory=list)
     container_found: bool = True
+    article_anchors: int = 0  # without them a cited article can be taken for one of this act
     article_labels: list[str] = field(default_factory=list)  # headings, in document order
     heading_mismatches: list[str] = field(default_factory=list)  # anchor vs heading text
 
@@ -286,6 +287,10 @@ def parse_html(html: str | bytes, act_id: str, config: ParseConfig = DEFAULT_CON
         blocks=blocks,
         warnings=warnings,
         container_found=container_found,
+        article_anchors=sum(
+            _ARTICLE_ANCHOR_RE.match(normalize_text(str(tag["name"]))) is not None
+            for tag in container.select(config.unit_anchor_selector)
+        ),
         article_labels=tracker.article_labels,
         heading_mismatches=tracker.heading_mismatches,
     )
@@ -426,6 +431,9 @@ def _split_inline_notes(
     - Any other "<" is NEEDS_REVIEW, except before a digit or a space ("< 5"), which is body.
     - A note that is never closed takes the rest of its paragraph. If there was body text
       before it we cannot tell where the note ends, so it is NEEDS_REVIEW.
+    - A note with a "<" inside that may or may not open another one ("< Nota", "< 5"), or
+      followed by a ">" that closes nothing, has two possible ends: everything up to the
+      farthest one is NEEDS_REVIEW.
     """
     body: list[str] = []
     notes: list[tuple[BlockKind, str]] = []
@@ -438,17 +446,23 @@ def _split_inline_notes(
             continue
         body.append(text[pos:start])
         end = _closing_position(text, start)
+        farthest = _farthest_closing(text, start)
+        doubtful = end != farthest
+        end = farthest
         chunk = text[start:end]
         shares_paragraph = bool(normalize_text("".join(body)))
-        certain = known and (end is not None or not shares_paragraph)
+        certain = known and not doubtful and (end is not None or not shares_paragraph)
         kind = BlockKind.EDITORIAL_NOTE if certain else BlockKind.NEEDS_REVIEW
         notes.append((kind, chunk))
         shown = normalize_text(chunk)[:60]
-        if end is None:
+        if doubtful:
+            warnings.append(f"cannot tell where this note ends; set apart for review: {shown!r}")
+        elif end is None:
             warnings.append(f"note without closing '>' ({kind}): {shown!r}")
-            return "".join(body), notes, kind
-        if not known:
+        elif not known:
             warnings.append(f"unrecognised '<...>' text set apart for review: {shown!r}")
+        if end is None:
+            return "".join(body), notes, kind
         pos = end
     body.append(text[pos:])
     return "".join(body), notes, None
@@ -519,17 +533,36 @@ def _opens_note(text: str, position: int) -> bool:
     return bool(following) and not following.isspace() and not following.isdigit()
 
 
-def _closing_position(text: str, start: int) -> int | None:
-    """Index just after the ">" that closes the note at ``start`` (notes may be nested)."""
+def _closing_position(text: str, start: int, *, every_opening: bool = False) -> int | None:
+    """Index just after the ">" that closes the note at ``start`` (notes may be nested).
+
+    With ``every_opening``, any "<" counts as the start of a nested note.
+    """
     depth = 0
     for i in range(start, len(text)):
-        if i == start or (text[i] == "<" and _opens_note(text, i)):
+        if i == start or (text[i] == "<" and (every_opening or _opens_note(text, i))):
             depth += 1
         elif text[i] == ">":
             depth -= 1
             if depth == 0:
                 return i + 1
     return None
+
+
+def _farthest_closing(text: str, start: int) -> int | None:
+    """Last place where the note at ``start`` may end: any "<" opens, any unpaired ">" closes."""
+    end = _closing_position(text, start, every_opening=True)
+    if end is None:
+        return None
+    opened = 0
+    for i in range(end, len(text)):
+        if text[i] == "<":
+            opened += 1
+        elif text[i] == ">" and opened:
+            opened -= 1
+        elif text[i] == ">":
+            end = i + 1
+    return end
 
 
 def _plain_text(node: Tag, config: ParseConfig) -> str:

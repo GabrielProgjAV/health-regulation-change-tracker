@@ -488,3 +488,41 @@ def test_images_are_reported_with_their_unit_but_icons_are_not():
 def test_annex_that_is_not_on_the_page_is_reported(note, missing):
     result = _page(LAST, _anchor("ANEXO 1", "ANEXO 1."), note)
     assert any("annex-1 is not on the page" in w for w in result.warnings) is missing
+
+
+@pytest.mark.parametrize(
+    ("after_article", "review", "body"),
+    [
+        (
+            "&lt;Resolución derogada &lt; Nota de vigencia&gt; "
+            "Deroga la Resolución 9000 de 2098.&gt;",
+            "<Resolución derogada < Nota de vigencia> Deroga la Resolución 9000 de 2098.>",
+            "ARTÍCULO 1o.",
+        ),
+        (
+            "&lt;Resolución derogada &lt; Nota&gt; Deroga dos.&gt; Texto propio.",
+            "<Resolución derogada < Nota> Deroga dos.>",
+            "ARTÍCULO 1o. Texto propio.",
+        ),
+        (
+            "&lt;Numeral modificado, valor &lt; 5&gt; Texto dudoso.",
+            "<Numeral modificado, valor < 5> Texto dudoso.",
+            "ARTÍCULO 1o.",
+        ),
+        (
+            "&lt;Numeral modificado, valor &gt; 5. Deroga la Resolución 9000 de 2098.&gt; Propio.",
+            "<Numeral modificado, valor > 5. Deroga la Resolución 9000 de 2098.>",
+            "ARTÍCULO 1o. Propio.",
+        ),
+    ],
+)
+def test_note_with_two_possible_ends_goes_to_review(after_article, review, body):
+    html = (
+        '<html><body><h1>X</h1><div class="panel-documento"><p>'
+        f'<a class="bookmarkaj" name="1">ARTÍCULO 1o.</a> {after_article}</p></div></body></html>'
+    )
+    result = parse_html(html, FIXTURE_ACT_ID)
+    assert [b.text_normalized for b in result.review_blocks] == [review]
+    assert [b.text_normalized for b in result.extraction_blocks] == [body]
+    assert result.note_blocks == []
+    assert any("cannot tell where this note ends" in w for w in result.warnings)

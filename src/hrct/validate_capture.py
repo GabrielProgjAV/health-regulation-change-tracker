@@ -7,9 +7,10 @@ Rules (all reasons are collected; any INVALID reason wins over INCOMPLETE ones):
 
 INVALID     no HTTP response, status != 200, empty body, bot-challenge/block markers,
             error wording in <title>/<h1>/<h2>, missing act title, title that does not
-            mention the expected act number and year.
+            start with the expected act (type, number and year).
 INCOMPLETE  document does not end with </html>, content container not found, zero articles
-            found, article numbering that does not start at 1 or has gaps, article anchors
+            found, no article anchors (an article quoted from another act could be taken for one of
+            this act), article numbering that does not start at 1 or has gaps, article anchors
             that disagree with the headings, the act cites one of its own articles ("artículo
             23 de la presente resolución") beyond the last one on the page, body text much
             shorter than the previous VALID capture of the same act, any difference between the
@@ -32,7 +33,7 @@ from itertools import pairwise
 
 from bs4 import BeautifulSoup
 
-from hrct.models import CaptureStatus, LegalAct
+from hrct.models import ACT_TYPE_SLUG, CaptureStatus, LegalAct
 from hrct.normalize import normalize_text
 from hrct.parse import (
     DEFAULT_CONFIG,
@@ -105,6 +106,15 @@ _START_TITLE_RE = re.compile(r"^art[íi]culo\s+\S+\s+[^.]*\bvigencia\b[^.]*\.", 
 _TAKES_EFFECT_RE = re.compile(_TAKES_EFFECT, re.IGNORECASE)
 
 
+# The act a title starts with: "Resolución 9001 de 2099", "RESOLUCIÓN NÚMERO 9001 DEL 5 DE MAYO
+# DE 2099". Other acts may be named later in the title.
+_TITLE_ACT_RE = re.compile(
+    r"^(?P<type>resoluci[óo]n|decreto|ley|circular)\s+(?:n[úu]mero\s+|no?\.?\s*)?"
+    r"0*(?P<number>\d+)\s+del?\s+(?:\d{1,2}\s+de\s+[a-z]+\s+del?\s+)?(?P<year>\d{4})\b",
+    re.IGNORECASE,
+)
+
+
 @dataclass(frozen=True)
 class CaptureCheck:
     status: CaptureStatus
@@ -159,9 +169,9 @@ def validate_capture(
     parsed = parse_html(raw, act.id if act else PLACEHOLDER_ACT_ID, parse_config)
     if parsed.title is None:
         invalid.append("act title not found")
-    elif act is not None and not _title_mentions_act(parsed.title, act):
+    elif act is not None and not _title_starts_with_act(parsed.title, act):
         invalid.append(
-            f"title {parsed.title!r} does not mention number {act.number} and year {act.year}"
+            f"title {parsed.title!r} does not start with {act.act_type} {act.number} de {act.year}"
         )
 
     if not parsed.container_found:
@@ -170,6 +180,8 @@ def validate_capture(
         incomplete += _text_problems(text, parsed, parse_config)
     if parsed.article_count == 0:
         incomplete.append("zero articles found")
+    elif parsed.article_anchors == 0:
+        incomplete.append("no article anchors: cannot tell its own articles from quoted ones")
     incomplete += _numbering_problems(parsed)
     incomplete += _missing_cited_articles(parsed)
 
@@ -204,10 +216,13 @@ def _invalid(reason: str) -> CaptureCheck:
     return CaptureCheck(status=CaptureStatus.INVALID, reasons=(reason,))
 
 
-def _title_mentions_act(title: str, act: LegalAct) -> bool:
-    number = re.search(rf"(?<!\d)0*{int(act.number)}(?!\d)", title)
-    year = re.search(rf"(?<!\d){act.year}(?!\d)", title)
-    return bool(number and year)
+def _title_starts_with_act(title: str, act: LegalAct) -> bool:
+    match = _TITLE_ACT_RE.match(title)
+    return match is not None and (
+        match["type"][:3].lower() == ACT_TYPE_SLUG[act.act_type]
+        and int(match["number"]) == int(act.number)
+        and int(match["year"]) == act.year
+    )
 
 
 def _numbers(labels: list[str]) -> list[int]:

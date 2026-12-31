@@ -36,6 +36,7 @@ M0 (Day 1 scaffolding) is complete.
 | Bug: text lost on Windows after bytes that are not UTF-8 (Res. 1884 de 2024: 116 of 282 BODY blocks); CI also on Windows | PR #39 |
 | P3: warnings for images and for annexes that are not on the page (part of #6) | PR #40 |
 | Annotation sheet and its converter (part of #10), answers of #9, rule for annexes | PR #41 |
+| Exact text check: page against blocks | PR #42 |
 
 ## In progress
 
@@ -43,7 +44,7 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Exact text check: page against blocks | PR open |
+| Four failures found by an external review: act in the title, sha256 of the archived file, notes with two possible ends, pages without article anchors | PR open |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
@@ -79,6 +80,8 @@ M0 (Day 1 scaffolding) is complete.
 - **Test set** (#12): the current 10 acts are for development. 2 or 3 new ones only for measuring: their
   content is not shown and no extractor is adjusted with them.
 - **Note boxes filled by JavaScript** (`.js` files): not downloaded for now.
+- **Parser frozen** after the external review: it only changes if a real page fails. Known gaps are in one
+  issue for after the demo.
 
 ## Decisions pending (need Gabriel)
 
