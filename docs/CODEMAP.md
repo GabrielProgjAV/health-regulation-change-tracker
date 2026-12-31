@@ -195,7 +195,8 @@ Static site with jinja2 (#17, ADR 0006). Templates and CSS in `src/hrct/template
 - `load_summaries(path)` — `summaries.yaml` (act id → one line written by a person); empty ones are left out.
 - `build_site(data, out)` — writes the pages.
 - `label(act, changes)` — label of the changes an act receives; coverage is a separate fact.
-- `steps(changes)`, `Step` — timeline entries, by year and number of the act that makes the change.
+- `steps(changes)`, `Step` — timeline entries, by year and number of the act that makes the change. `since` is an
+  effect date, shown only if a person annotated an exact one.
 - `act_name`, `part_name`, `pronoun`, `join`, `spanish_date` — wording in Spanish.
 
 Depends on: `models`. Tests: `tests/test_site.py`.

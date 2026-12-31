@@ -1,0 +1,558 @@
+{
+ "fictional": false,
+ "featured": "res-2275-2023",
+ "acts": [
+  {
+   "act_id": "res-2275-2023",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2275_2023.htm",
+   "captured_on": null,
+   "complete": false,
+   "summary": "Reglamenta el uso de los registros de atención en salud (RIPS) como soporte de la factura electrónica."
+  },
+  {
+   "act_id": "res-948-2026",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0948_2026.htm",
+   "captured_on": "2026-12-24",
+   "complete": true,
+   "summary": "Establece las reglas de los registros de atención (RIPS) que soportan la factura electrónica y deroga tres normas anteriores."
+  },
+  {
+   "act_id": "res-558-2024",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0558_2024.htm",
+   "captured_on": "2026-12-24",
+   "complete": true,
+   "summary": "Modifica los plazos para implementar los registros de atención (RIPS) y poner en funcionamiento su plataforma de validación."
+  },
+  {
+   "act_id": "res-1884-2024",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_1884_2024.htm",
+   "captured_on": "2026-12-24",
+   "complete": true,
+   "summary": "Modifica los plazos para implementar los registros de atención (RIPS) y ajusta los datos de la factura electrónica en salud."
+  },
+  {
+   "act_id": "res-2284-2023",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2284_2023.htm",
+   "captured_on": "2026-12-24",
+   "complete": true,
+   "summary": "Establece los documentos necesarios para cobrar servicios de salud y las reglas para gestionar devoluciones y glosas."
+  },
+  {
+   "act_id": "res-627-2024",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0627_2024.htm",
+   "captured_on": "2026-12-24",
+   "complete": true,
+   "summary": "Modifica los plazos de aplicación de las reglas sobre soportes de cobro, devoluciones y glosas en salud."
+  },
+  {
+   "act_id": "res-1885-2024",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_1885_2024.htm",
+   "captured_on": "2026-12-24",
+   "complete": true,
+   "summary": "Modifica los plazos y los documentos necesarios para cobrar servicios de salud."
+  },
+  {
+   "act_id": "res-2335-2023",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2335_2023.htm",
+   "captured_on": "2026-12-24",
+   "complete": true,
+   "summary": "Establece los procedimientos para ejecutar, hacer seguimiento y ajustar los acuerdos entre entidades del sector salud."
+  },
+  {
+   "act_id": "res-636-2024",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0636_2024.htm",
+   "captured_on": "2026-12-24",
+   "complete": true,
+   "summary": "Modifica los plazos para implementar los procedimientos sobre los acuerdos entre entidades del sector salud."
+  },
+  {
+   "act_id": "res-1886-2024",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_1886_2024.htm",
+   "captured_on": "2026-12-24",
+   "complete": true,
+   "summary": "Modifica los plazos y un anexo técnico de los procedimientos sobre los acuerdos entre entidades del sector salud."
+  },
+  {
+   "act_id": "res-510-2022",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0510_2022.htm",
+   "captured_on": "2026-12-31",
+   "complete": true,
+   "summary": "Define los datos adicionales que debe incluir la factura electrónica de los servicios de salud."
+  },
+  {
+   "act_id": "res-2805-2022",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2805_2022.htm",
+   "captured_on": "2026-12-31",
+   "complete": true,
+   "summary": "Actualiza los datos técnicos de la factura electrónica en salud y amplía el plazo para implementarlos."
+  },
+  {
+   "act_id": "res-2806-2022",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2806_2022.htm",
+   "captured_on": null,
+   "complete": false,
+   "summary": "Amplía el plazo para implementar los registros de atención en salud (RIPS) y actualiza sus especificaciones técnicas."
+  },
+  {
+   "act_id": "res-1036-2022",
+   "url": "https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_1036_2022.htm",
+   "captured_on": "2026-12-31",
+   "complete": true,
+   "summary": null
+  }
+ ],
+ "changes": [
+  {
+   "source": "res-558-2024",
+   "target": "res-2275-2023",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": null,
+    "article": "21",
+    "paragraph": null,
+    "numeral": null,
+    "literal": null
+   },
+   "since": null,
+   "evidence": [
+    {
+     "article": "1",
+     "text": "ARTÍCULO 1o. Modifíquese el artículo 21 de la Resolución número 2275 de 2023, el cual quedará así:"
+    }
+   ]
+  },
+  {
+   "source": "res-627-2024",
+   "target": "res-2284-2023",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": null,
+    "article": "12",
+    "paragraph": null,
+    "numeral": null,
+    "literal": null
+   },
+   "since": null,
+   "evidence": [
+    {
+     "article": "1",
+     "text": "ARTÍCULO 1o. Modifíquese el artículo 12 de la Resolución número 2284 de 2023, el cual quedará así:"
+    },
+    {
+     "article": "2",
+     "text": "ARTÍCULO 2o. VIGENCIA. La presente resolución rige a partir de la fecha de su publicación y modifica el artículo 12 de la Resolución número 2284 de 2023."
+    }
+   ]
+  },
+  {
+   "source": "res-636-2024",
+   "target": "res-2335-2023",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": null,
+    "article": "19",
+    "paragraph": null,
+    "numeral": null,
+    "literal": null
+   },
+   "since": null,
+   "evidence": [
+    {
+     "article": "1",
+     "text": "ARTÍCULO 1o. Modifíquese el artículo 19 de la Resolución número 2335 de 2023, el cual quedará así:"
+    },
+    {
+     "article": "3",
+     "text": "ARTÍCULO 3o. VIGENCIA. La presente resolución rige a partir de la fecha de su publicación y modifica los artículos 19 y 20 de la Resolución número 2335 de 2023."
+    }
+   ]
+  },
+  {
+   "source": "res-636-2024",
+   "target": "res-2335-2023",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": null,
+    "article": "20",
+    "paragraph": null,
+    "numeral": null,
+    "literal": null
+   },
+   "since": null,
+   "evidence": [
+    {
+     "article": "2",
+     "text": "ARTÍCULO 2o. Modifíquese el artículo 20 de la Resolución número 2335 de 2023, el cual quedará así:"
+    },
+    {
+     "article": "3",
+     "text": "ARTÍCULO 3o. VIGENCIA. La presente resolución rige a partir de la fecha de su publicación y modifica los artículos 19 y 20 de la Resolución número 2335 de 2023."
+    }
+   ]
+  },
+  {
+   "source": "res-1884-2024",
+   "target": "res-2275-2023",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": null,
+    "article": "21",
+    "paragraph": null,
+    "numeral": null,
+    "literal": null
+   },
+   "since": null,
+   "evidence": [
+    {
+     "article": "1",
+     "text": "ARTÍCULO 1o. Modifíquese el artículo 21 de la Resolución número 2275 de 2023, modificado por el artículo 1o de la Resolución número 558 de 2024, el cual quedará así:"
+    },
+    {
+     "article": "3",
+     "text": "ARTÍCULO 3o. VIGENCIA. La presente resolución rige a partir de la fecha de su expedición y modifica el artículo 21 y el Anexo Técnico 2 de la Resolución número 2275 de 2023."
+    }
+   ]
+  },
+  {
+   "source": "res-1884-2024",
+   "target": "res-2275-2023",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": "annex-2",
+    "article": null,
+    "paragraph": null,
+    "numeral": null,
+    "literal": null
+   },
+   "since": null,
+   "evidence": [
+    {
+     "article": "2",
+     "text": "ARTÍCULO 2o. Modificar el anexo técnico 2 de la Resolución número 2275 de 2023 el cual quedará como se anexa en el presente acto administrativo."
+    },
+    {
+     "article": "3",
+     "text": "ARTÍCULO 3o. VIGENCIA. La presente resolución rige a partir de la fecha de su expedición y modifica el artículo 21 y el Anexo Técnico 2 de la Resolución número 2275 de 2023."
+    }
+   ]
+  },
+  {
+   "source": "res-1885-2024",
+   "target": "res-2284-2023",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": null,
+    "article": "12",
+    "paragraph": null,
+    "numeral": null,
+    "literal": null
+   },
+   "since": null,
+   "evidence": [
+    {
+     "article": "1",
+     "text": "ARTÍCULO 1o. Modifíquese el artículo 12 de la Resolución número 2284 de 2023, modificado por el artículo 1o de la Resolución número 627 de 2024, el cual quedará así:"
+    },
+    {
+     "article": "3",
+     "text": "ARTÍCULO 3o. VIGENCIA. La presente resolución rige a partir de la fecha de su expedición y modifica el artículo 12 y el Anexo Técnico número 1o de la Resolución número 2284 de 2023."
+    }
+   ]
+  },
+  {
+   "source": "res-1885-2024",
+   "target": "res-2284-2023",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": "annex-1",
+    "article": null,
+    "paragraph": null,
+    "numeral": null,
+    "literal": null
+   },
+   "since": null,
+   "evidence": [
+    {
+     "article": "2",
+     "text": "ARTÍCULO 2o. Modifíquese el Anexo Técnico número 1 de la Resolución número 2284 de 2023, el cual quedará conforme al Anexo Técnico número 1 que hace parte integral de la presente resolución."
+    },
+    {
+     "article": "3",
+     "text": "ARTÍCULO 3o. VIGENCIA. La presente resolución rige a partir de la fecha de su expedición y modifica el artículo 12 y el Anexo Técnico número 1o de la Resolución número 2284 de 2023."
+    }
+   ]
+  },
+  {
+   "source": "res-1886-2024",
+   "target": "res-2335-2023",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": null,
+    "article": "19",
+    "paragraph": null,
+    "numeral": null,
+    "literal": null
+   },
+   "since": null,
+   "evidence": [
+    {
+     "article": "1",
+     "text": "ARTÍCULO 1o. Modifíquese el artículo 19 de la Resolución número 2335 de 2023 modificado por el artículo 1o de la Resolución número 636 de 2024, el cual quedará así:"
+    },
+    {
+     "article": "4",
+     "text": "ARTÍCULO 4o. VIGENCIA. La presente resolución rige a partir de su expedición y modifica los artículos 19 y 20 y el Anexo Técnico número 1 de la Resolución número 2335 de 2023."
+    }
+   ]
+  },
+  {
+   "source": "res-1886-2024",
+   "target": "res-2335-2023",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": null,
+    "article": "20",
+    "paragraph": null,
+    "numeral": null,
+    "literal": null
+   },
+   "since": null,
+   "evidence": [
+    {
+     "article": "2",
+     "text": "ARTÍCULO 2o. Modifíquese el artículo 20 de la Resolución número 2335 de 2023 modificado por el artículo 2o de la Resolución número 636 de 2024, el cual quedará así:"
+    },
+    {
+     "article": "4",
+     "text": "ARTÍCULO 4o. VIGENCIA. La presente resolución rige a partir de su expedición y modifica los artículos 19 y 20 y el Anexo Técnico número 1 de la Resolución número 2335 de 2023."
+    }
+   ]
+  },
+  {
+   "source": "res-1886-2024",
+   "target": "res-2335-2023",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": "annex-1",
+    "article": null,
+    "paragraph": null,
+    "numeral": null,
+    "literal": null
+   },
+   "since": null,
+   "evidence": [
+    {
+     "article": "3",
+     "text": "ARTÍCULO 3o. Modifíquese el Anexo Técnico número 1o de la Resolución número 2335 de 2023, el cual quedará conforme al Anexo Técnico número 1o que hace parte integral de la presente resolución."
+    },
+    {
+     "article": "4",
+     "text": "ARTÍCULO 4o. VIGENCIA. La presente resolución rige a partir de su expedición y modifica los artículos 19 y 20 y el Anexo Técnico número 1 de la Resolución número 2335 de 2023."
+    }
+   ]
+  },
+  {
+   "source": "res-948-2026",
+   "target": "res-2275-2023",
+   "effect": "DEROGA",
+   "scope": "WHOLE_ACT",
+   "part": null,
+   "since": null,
+   "evidence": [
+    {
+     "article": "23",
+     "text": "ARTÍCULO 23. VIGENCIA Y DEROGATORIAS. El presente acto administrativo rige a partir de la fecha de su expedición y deroga las Resoluciones números 2275 de 2023, 558 y 1884 de 2024."
+    }
+   ]
+  },
+  {
+   "source": "res-948-2026",
+   "target": "res-558-2024",
+   "effect": "DEROGA",
+   "scope": "WHOLE_ACT",
+   "part": null,
+   "since": null,
+   "evidence": [
+    {
+     "article": "23",
+     "text": "ARTÍCULO 23. VIGENCIA Y DEROGATORIAS. El presente acto administrativo rige a partir de la fecha de su expedición y deroga las Resoluciones números 2275 de 2023, 558 y 1884 de 2024."
+    }
+   ]
+  },
+  {
+   "source": "res-948-2026",
+   "target": "res-1884-2024",
+   "effect": "DEROGA",
+   "scope": "WHOLE_ACT",
+   "part": null,
+   "since": null,
+   "evidence": [
+    {
+     "article": "23",
+     "text": "ARTÍCULO 23. VIGENCIA Y DEROGATORIAS. El presente acto administrativo rige a partir de la fecha de su expedición y deroga las Resoluciones números 2275 de 2023, 558 y 1884 de 2024."
+    }
+   ]
+  },
+  {
+   "source": "res-510-2022",
+   "target": "res-506-2021",
+   "effect": "DEROGA",
+   "scope": "WHOLE_ACT",
+   "part": null,
+   "since": null,
+   "evidence": [
+    {
+     "article": "7",
+     "text": "ARTÍCULO 7o. VIGENCIA Y DEROGATORIAS. La presente resolución rige a partir de su publicación y deroga la Resolución 506 de 2021, modificada por las Resoluciones 1136 y 1526 de 2021."
+    }
+   ]
+  },
+  {
+   "source": "res-2805-2022",
+   "target": "res-510-2022",
+   "effect": "MODIFICA",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": null,
+    "article": "1",
+    "paragraph": null,
+    "numeral": null,
+    "literal": null
+   },
+   "since": null,
+   "evidence": [
+    {
+     "article": "1",
+     "text": "ARTÍCULO 1o. Modifíquese el artículo 1o. de la Resolución 510 de 2022, el cual quedará así:"
+    }
+   ]
+  },
+  {
+   "source": "res-2805-2022",
+   "target": "res-510-2022",
+   "effect": "SUSTITUYE",
+   "scope": "SPECIFIC_UNIT",
+   "part": {
+    "section": "annex",
+    "article": null,
+    "paragraph": null,
+    "numeral": null,
+    "literal": null
+   },
+   "since": null,
+   "evidence": [
+    {
+     "article": "2",
+     "text": "ARTÍCULO 2o. Sustitúyase el Anexo Técnico “Campos de Datos Adicionales del Sector Salud Incluidos en la Generación de la Factura Electrónica de Venta” de la Resolución 510 de 2022."
+    }
+   ]
+  },
+  {
+   "source": "res-1036-2022",
+   "target": "res-4144-1999",
+   "effect": "DEROGA",
+   "scope": "WHOLE_ACT",
+   "part": null,
+   "since": "2023-06-30",
+   "evidence": [
+    {
+     "article": "14",
+     "text": "ARTÍCULO 14. VIGENCIA Y DEROGATORIA. La presente resolución rige a partir de la fecha de su publicación, y deroga, a partir del 30 de junio de 2023, las Resoluciones 4144 de 1999, 1077 y 3374 de 2000, 951 de 2002, 1531 y 4449 de 2014."
+    }
+   ]
+  },
+  {
+   "source": "res-1036-2022",
+   "target": "res-1077-2000",
+   "effect": "DEROGA",
+   "scope": "WHOLE_ACT",
+   "part": null,
+   "since": "2023-06-30",
+   "evidence": [
+    {
+     "article": "14",
+     "text": "ARTÍCULO 14. VIGENCIA Y DEROGATORIA. La presente resolución rige a partir de la fecha de su publicación, y deroga, a partir del 30 de junio de 2023, las Resoluciones 4144 de 1999, 1077 y 3374 de 2000, 951 de 2002, 1531 y 4449 de 2014."
+    }
+   ]
+  },
+  {
+   "source": "res-1036-2022",
+   "target": "res-3374-2000",
+   "effect": "DEROGA",
+   "scope": "WHOLE_ACT",
+   "part": null,
+   "since": "2023-06-30",
+   "evidence": [
+    {
+     "article": "14",
+     "text": "ARTÍCULO 14. VIGENCIA Y DEROGATORIA. La presente resolución rige a partir de la fecha de su publicación, y deroga, a partir del 30 de junio de 2023, las Resoluciones 4144 de 1999, 1077 y 3374 de 2000, 951 de 2002, 1531 y 4449 de 2014."
+    }
+   ]
+  },
+  {
+   "source": "res-1036-2022",
+   "target": "res-951-2002",
+   "effect": "DEROGA",
+   "scope": "WHOLE_ACT",
+   "part": null,
+   "since": "2023-06-30",
+   "evidence": [
+    {
+     "article": "14",
+     "text": "ARTÍCULO 14. VIGENCIA Y DEROGATORIA. La presente resolución rige a partir de la fecha de su publicación, y deroga, a partir del 30 de junio de 2023, las Resoluciones 4144 de 1999, 1077 y 3374 de 2000, 951 de 2002, 1531 y 4449 de 2014."
+    }
+   ]
+  },
+  {
+   "source": "res-1036-2022",
+   "target": "res-1531-2014",
+   "effect": "DEROGA",
+   "scope": "WHOLE_ACT",
+   "part": null,
+   "since": "2023-06-30",
+   "evidence": [
+    {
+     "article": "14",
+     "text": "ARTÍCULO 14. VIGENCIA Y DEROGATORIA. La presente resolución rige a partir de la fecha de su publicación, y deroga, a partir del 30 de junio de 2023, las Resoluciones 4144 de 1999, 1077 y 3374 de 2000, 951 de 2002, 1531 y 4449 de 2014."
+    }
+   ]
+  },
+  {
+   "source": "res-1036-2022",
+   "target": "res-4449-2014",
+   "effect": "DEROGA",
+   "scope": "WHOLE_ACT",
+   "part": null,
+   "since": "2023-06-30",
+   "evidence": [
+    {
+     "article": "14",
+     "text": "ARTÍCULO 14. VIGENCIA Y DEROGATORIA. La presente resolución rige a partir de la fecha de su publicación, y deroga, a partir del 30 de junio de 2023, las Resoluciones 4144 de 1999, 1077 y 3374 de 2000, 951 de 2002, 1531 y 4449 de 2014."
+    }
+   ]
+  }
+ ],
+ "development": {
+  "acts": 9,
+  "hits": 14,
+  "false_positives": 0,
+  "missed": 0
+ },
+ "final": {
+  "acts": 3,
+  "hits": 9,
+  "false_positives": 0,
+  "missed": 0
+ }
+}

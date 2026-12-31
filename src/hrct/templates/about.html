@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Cómo funciona{% endblock %}
 {% macro score(result) %}
+<p><strong>{{ result.hits + result.missed }} cambios en {{ result.acts }} normas: es una muestra pequeña.</strong></p>
 <dl class="score">
   <div><dt>Encontró bien</dt><dd>{{ result.hits }} de {{ result.hits + result.missed }}</dd></div>
   <div><dt>Se le escaparon</dt><dd>{{ result.missed }}</dd></div>
@@ -30,7 +31,7 @@
   <li>No decimos si una norma sigue aplicando.</li>
   <li>Solo mostramos cambios escritos de forma expresa, no los que haya que interpretar.</li>
   <li>Solo revisamos {{ data.acts|length }} normas. Puede haber cambios en otras.</li>
-  <li>No damos día ni mes de los cambios: los ordenamos por año y número de norma.</li>
+  <li>Ordenamos los cambios por año y número de norma. Solo damos una fecha exacta si el texto la ordena.</li>
   <li>Si la fuente no trae completa una norma, lo decimos: «cobertura insuficiente». Esa norma podría cambiar a otras sin que lo veamos.</li>
 </ul>
 

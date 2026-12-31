@@ -1,6 +1,6 @@
 {% macro what(step) %}
 {# "la deroga" · "modifica el artículo 5 y el anexo 1" · "la modifica; el texto no permite..." #}
-{% if step.whole %}{{ pronoun(step.target) }} {{ step.verb }}{% elif step.parts %}{{ step.verb }} {{ join(step.parts) }}{% else %}{{ pronoun(step.target) }} {{ step.verb }}{% endif %}{% if step.unclear %}; {{ unknown_part }}{% endif %}
+{% if step.whole %}{{ pronoun(step.target) }} {{ step.verb }}{% elif step.parts %}{{ step.verb }} {{ join(step.parts) }}{% else %}{{ pronoun(step.target) }} {{ step.verb }}{% endif %}{% if step.since %} desde el {{ spanish_date(step.since) }}{% endif %}{% if step.unclear %}; {{ unknown_part }}{% endif %}
 {% endmacro %}
 
 {% macro linked(id, root, article=true) %}
