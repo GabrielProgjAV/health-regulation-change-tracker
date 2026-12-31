@@ -12,7 +12,8 @@ INCOMPLETE  document does not end with </html>, content container not found, zer
             found, article numbering that does not start at 1 or has gaps, article anchors
             that disagree with the headings, the act cites one of its own articles ("artículo
             23 de la presente resolución") beyond the last one on the page, body text much
-            shorter than the previous VALID capture of the same act.
+            shorter than the previous VALID capture of the same act, any difference between the
+            text of the page and the text of all the blocks (see ``text_check``).
 
 Warnings do not change the status: characters that are not valid UTF-8, or no article that deals
 with the act's own entry into force. That is usually the last article, so its absence suggests a
@@ -41,6 +42,7 @@ from hrct.parse import (
     parse_html,
     replaced_bytes_warning,
 )
+from hrct.text_check import text_difference
 
 DEFAULT_MIN_LENGTH_RATIO = 0.5
 PLACEHOLDER_ACT_ID = "co-unknown-res-0-0000"
@@ -164,6 +166,8 @@ def validate_capture(
 
     if not parsed.container_found:
         incomplete.append("content container not found (page layout changed?)")
+    else:
+        incomplete += _text_problems(text, parsed, parse_config)
     if parsed.article_count == 0:
         incomplete.append("zero articles found")
     incomplete += _numbering_problems(parsed)
@@ -222,6 +226,17 @@ def _numbering_problems(parsed: ParseResult) -> list[str]:
         if after not in (before, before + 1)
     ]
     problems += [f"anchors and headings disagree: {m}" for m in parsed.heading_mismatches]
+    return problems
+
+
+def _text_problems(text: str, parsed: ParseResult, config: ParseConfig) -> list[str]:
+    """No tolerance: a repeal of three acts can be a paragraph of 150 characters."""
+    missing, extra = text_difference(text, config.container_selectors, parsed.blocks)
+    problems = []
+    if missing:
+        problems.append(f"{missing} character(s) of the page are not in any block")
+    if extra:
+        problems.append(f"the blocks have {extra} character(s) that are not on the page")
     return problems
 
 

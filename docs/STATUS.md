@@ -35,6 +35,7 @@ M0 (Day 1 scaffolding) is complete.
 | P2: text given by another act (part of #5, ADR 0002) and list of changes to review (ADR 0005) | PR #38 |
 | Bug: text lost on Windows after bytes that are not UTF-8 (Res. 1884 de 2024: 116 of 282 BODY blocks); CI also on Windows | PR #39 |
 | P3: warnings for images and for annexes that are not on the page (part of #6) | PR #40 |
+| Annotation sheet and its converter (part of #10), answers of #9, rule for annexes | PR #41 |
 
 ## In progress
 
@@ -42,7 +43,7 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Annotation sheet and its converter (#10), answers of #9, rule for annexes | PR open |
+| Exact text check: page against blocks | PR open |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
@@ -72,6 +73,8 @@ M0 (Day 1 scaffolding) is complete.
   complete.
 - **Annotation guide** (#9): the six questions are decided. Outside articles only an annex can be
   the target of a change.
+- **Lost text**: a second reader compares the text of the page with all the blocks. Any difference is
+  INCOMPLETE, without tolerance: a repeal can be a paragraph of 150 characters.
 - **Gold set format** (#10): a spreadsheet converted into JSONL. The sheet is never committed.
 - **Test set** (#12): the current 10 acts are for development. 2 or 3 new ones only for measuring: their
   content is not shown and no extractor is adjusted with them.
@@ -81,8 +84,7 @@ M0 (Day 1 scaffolding) is complete.
 
 1. **Can hand-transcribed text of missing articles be committed to the repo?** (ADR 0004, M2)
 2. **Corpus list of 12-15 acts** (#7).
-3. **How to measure lost text** (see Risks): proposed, waiting for approval.
-4. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
+3. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
    or drop.
 
 ## Risks
@@ -98,8 +100,6 @@ M0 (Day 1 scaffolding) is complete.
   download 558 and 1884 again, because the cache only holds pages that were VALID that day.
 - **Editorial notes in plain text** (#5): confirmed on real pages. Detected by their `<...>` text;
   a note written without `<` would still leak into BODY (ADR 0002).
-- **Text lost while reading a page**: nothing compares yet the text we read with the text of the HTML.
-  Before this was fixed, a page cut by more than half was VALID. A check is proposed, to be approved.
 - **Damaged characters in the source**: 14 in the annex of Res. 1884 de 2024. They are shown as U+FFFD; we
   do not guess what they were.
 - **Consolidated text**: the normogram shows articles as amended by later acts. They are marked only if a

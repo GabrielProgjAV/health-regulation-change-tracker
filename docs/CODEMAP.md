@@ -4,7 +4,7 @@ Read this first, then open only the files you need. Keep it in sync: every PR th
 or changes a public function or class updates this file.
 
 Dependency order (lower modules never import higher ones):
-`normalize` → `models` → `parse` → `validate_capture`, `review`, `sheet` → `manifest`, `corpus` → `fetch` → `cli`.
+`normalize` → `models` → `parse`, `text_check` → `validate_capture`, `review`, `sheet` → `manifest`, `corpus` → `fetch` → `cli`.
 
 ---
 
@@ -82,6 +82,14 @@ normogram pages (see its docstring and `TODO(real-html)`).
 
 Depends on: `models`, `normalize`. Tests: `tests/test_parse.py` (`find_title` indirectly).
 
+## `text_check.py`
+Second reading of a page with the standard library, to notice text that the parser lost.
+- `text_difference(html, selectors, blocks)` — characters (without spaces) of the panel that are in no
+  block, and characters only the blocks have. Any difference makes a capture INCOMPLETE.
+- `panel_text(html, selectors)` — text of the act's panel; only `tag.class` selectors.
+
+Depends on: `models`. Tests: `tests/test_text_check.py`.
+
 ## `validate_capture.py`
 Decides whether a downloaded page is VALID, INVALID or INCOMPLETE. INCOMPLETE also covers a missing
 content container, gaps in the article numbering, anchors that disagree with headings, and an act
@@ -98,7 +106,7 @@ in these checks.
 - `validate_capture(body, http_status, *, act=None, previous_body_text_length=None,
   min_length_ratio=..., parse_config=...)` — apply all rules and return a `CaptureCheck`.
 
-Depends on: `models`, `normalize`, `parse`. Tests: `tests/test_validate_capture.py`.
+Depends on: `models`, `normalize`, `parse`, `text_check`. Tests: `tests/test_validate_capture.py`.
 
 ## `review.py`
 Changes written in quoted text or in text given by another act, so they are not lost (ADR 0005).
