@@ -69,6 +69,7 @@ class SiteChange(_Data):
     effect: Effect
     scope: Scope
     part: UnitRef | None = None
+    since: date | None = None  # only an exact date written in the text
     evidence: list[Evidence]
 
 
@@ -145,6 +146,7 @@ def collect(
             effect=event.effect,
             scope=event.scope,
             part=event.target_unit,
+            since=event.effective_date,
             evidence=[
                 Evidence(
                     article=blocks[i].unit.article or "", text=blocks[i].text_normalized
@@ -186,6 +188,7 @@ class Step(_Data):
     parts: list[str]
     unclear: bool
     whole: bool
+    since: date | None
     evidence: list[Evidence]
 
     @property
@@ -254,9 +257,10 @@ def label(act: SiteAct, changes: Iterable[SiteChange]) -> ChangeLabel:
 
 def steps(changes: Iterable[SiteChange]) -> list[Step]:
     """In order of year and number of the act that makes the change."""
-    groups: dict[tuple[str, str, Effect], list[SiteChange]] = {}
+    groups: dict[tuple[str, str, Effect, date | None], list[SiteChange]] = {}
     for change in changes:
-        groups.setdefault((change.source, change.target, change.effect), []).append(change)
+        key = (change.source, change.target, change.effect, change.since)
+        groups.setdefault(key, []).append(change)
     found = [
         Step(
             source=source,
@@ -264,13 +268,14 @@ def steps(changes: Iterable[SiteChange]) -> list[Step]:
             effect=effect,
             parts=list(dict.fromkeys(part_name(c.part) for c in group if c.part)),
             unclear=any(c.scope is Scope.UNRESOLVED for c in group),
+            since=since,
             whole=any(c.scope is Scope.WHOLE_ACT for c in group),
             evidence=sorted(
                 {(e.article, e.text): e for c in group for e in c.evidence}.values(),
                 key=lambda e: int(re.match(r"\d*", e.article)[0] or 0),
             ),
         )
-        for (source, target, effect), group in groups.items()
+        for (source, target, effect, since), group in groups.items()
     ]
     return sorted(found, key=lambda step: (_order(step.source), _order(step.target)))
 

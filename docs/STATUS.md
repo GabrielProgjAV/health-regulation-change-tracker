@@ -51,7 +51,7 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 14 of 12-15 acts in `corpus.yaml` (4 are test acts), all with a URL verified by Gabriel |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Static site (#17) | Code merged (PR #49) and summaries by Gabriel (PR #51). `data/site.json` is not committed yet. Not published |
+| Static site (#17) | Code merged (PR #49) and summaries by Gabriel (PR #51). `data/site.json` (PR #54): 14 acts and 23 changes, all reviewed by Gabriel in the two sheets. Not published |
 | Publication (#18) | Pages turned on by Gabriel. The workflow has never been run |
 | #4 Long acts split in parts | Not seen yet |
 

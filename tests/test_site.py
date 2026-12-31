@@ -182,6 +182,7 @@ def test_results_are_never_mixed(pages):
     assert "Todavía no se ha medido" in _text(final)
     assert "no es el resultado final" in _text(development)
     assert "6 de 7" in _text(development)
+    assert "7 cambios en 5 normas: es una muestra pequeña" in _text(development)
 
 
 def test_every_page_has_the_disclaimer_and_basic_accessibility(pages):
@@ -289,3 +290,18 @@ def test_source_and_author_are_named(pages):
         link = page.select_one("footer a")
         assert link.text == "Hecho por Gabriel Ramos"
         assert link["href"].endswith("/health-regulation-change-tracker")
+
+
+def test_a_date_written_in_the_text_is_shown(data, tmp_path):
+    raw = data.model_dump(mode="json")
+    raw["changes"][-1]["since"] = "2099-06-30"
+    build_site(SiteData.model_validate(raw), tmp_path)
+    page = (tmp_path / "normas" / "cir-7-2098.html").read_text(encoding="utf-8")
+    assert "deroga el artículo 12 desde el 30 jun 2099." in page
+
+
+def test_published_data_is_real_and_has_a_page_for_each_act(tmp_path):
+    path = Path(__file__).parent.parent / "data" / "site.json"
+    published = SiteData.model_validate_json(path.read_text(encoding="utf-8"))
+    assert not published.fictional
+    assert len(build_site(published, tmp_path)) == len(published.acts) + 2
