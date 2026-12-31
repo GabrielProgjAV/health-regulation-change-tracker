@@ -19,6 +19,7 @@ data/cache/*
 data/blocks/
 data/review.jsonl
 data/annotation/
+data/events/
 
 # OS / editors
 .DS_Store
