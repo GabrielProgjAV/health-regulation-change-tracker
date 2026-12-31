@@ -45,8 +45,8 @@ Acts that were not used to write the rules. Measured once, on 2026-12-31, with t
 | 9 of 9 (100%) | 0 | 0 |
 
 Do not read too much into that 100%: 7 of the 9 changes are repeals of whole acts, and 6 of them are in a single
-article. One test act, Resolución 2806 de 2022, turned out to be incomplete in the source and was replaced by
-Resolución 1036 de 2022 **before** measuring. Report: [`final_report.json`](data/eval/final_report.json).
+article. One test act, Resolución 2806 de 2022, was marked as incomplete by our rule (see
+[Limits](#limits)), so it was replaced by Resolución 1036 de 2022 **before** measuring. Report: [`final_report.json`](data/eval/final_report.json).
 
 ### Development: 14 changes in 9 acts, not the final result
 
@@ -58,15 +58,13 @@ The acts used to write the rules, so a good score is expected here.
 
 ## What I found in the source
 
-Two of the 14 pages are incomplete in the normogram:
+The normogram page of **Resolución 2275 de 2023** is incomplete. It ends at article 21, but the official PDF has
+two more. Article 23 is the one that repeals other acts: 11 of them, 4 in this corpus. Anyone who only
+reads that page does not see those repeals.
 
-- **Resolución 2275 de 2023**: the page ends at article 21, but its own article 11 cites article 23.
-- **Resolución 2806 de 2022**: its article 1 cites article 2, which is not on the page. The numbering jumps
-  from 1 to 3.
-
-A repeal can be in the missing part. So the tracker does not guess: it shows *cobertura insuficiente*
-(insufficient coverage), still lists what other acts do to that act, and warns on the acts without changes that something
-may be missing.
+The tracker noticed because article 11 of the act cites article 23. It takes no changes from an incomplete page and
+shows *cobertura insuficiente* (insufficient coverage). That one paragraph was taken from the PDF by hand, and the
+site says so. The rules did not read it, and it does not count in the results.
 
 ## Limits
 
@@ -74,6 +72,8 @@ may be missing.
 - Only changes written expressly. Nothing that needs interpretation, and no court rulings.
 - Only the articles are read for changes, not the annexes.
 - The final result is 9 changes in 3 acts, with no case of an act that adds text to another.
+- Our completeness rule is cautious. It marks Resolución 2806 de 2022 as incomplete because its numbering jumps
+  from article 1 to 3, although that seems to be an oddity of the act itself.
 - The normogram shows articles as amended later. If it does not say so in a note, we cannot tell.
 
 ## How I built it
