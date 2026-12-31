@@ -5,7 +5,11 @@
 {% block title %}{{ act.name }}: qué cambios tiene{% endblock %}
 {% block content %}
 <h1>{{ act.name }}</h1>
+{% if act.summary %}
+<p class="lead">{{ act.summary }}</p>
+{% endif %}
 {{ parts.badge(act, coverage=false) }}
+{{ parts.outgoing(act, link=true) }}
 {% if not act.complete %}
 <p class="notice"><strong>Cobertura insuficiente.</strong> La fuente no trae completo el texto de esta norma. Mostramos los cambios que otras le hacen, pero no podemos saber cuáles hace ella.</p>
 {% endif %}
@@ -14,6 +18,9 @@
   <h2 id="recibe">Cambios que recibe</h2>
   {% if not changes %}
   <p>Ninguna de las otras normas que seguimos ordena un cambio expreso a esta. Solo revisamos {{ data.acts|length }} normas: puede haber cambios en otras.</p>
+  {% if parts.caveat(act)|trim %}
+  <p class="notice">{{ parts.caveat(act)|trim }} Sin texto completo: {% for other in unread(act) %}<a href="{{ root }}normas/{{ other.act_id }}.html">{{ other.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+  {% endif %}
   {% endif %}
   <ol class="timeline">
     <li><span class="year">{{ act.act_id.split("-")[2] }}</span> <p>Se expide esta norma.</p></li>

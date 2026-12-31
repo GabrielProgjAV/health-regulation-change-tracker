@@ -39,6 +39,7 @@ p { margin: .5rem 0; }
 .label.NO_EXPRESS_CHANGES_IN_CORPUS::before { background: none; border: 2px solid currentColor; }
 .label.coverage { color: var(--ink); }
 .label.coverage::before { border-radius: 0; background: none; border: 2px dashed currentColor; }
+.outgoing { font-weight: 600; margin: .3rem 0; }
 .notice { border: 2px dashed var(--ink); padding: .8rem 1rem; }
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline li { position: relative; padding: 0 0 1.25rem 1.75rem; }
@@ -67,5 +68,5 @@ dd { margin: 0 0 .75rem; }
 .score dd { font-size: 1.375rem; margin: 0; font-variant-numeric: tabular-nums; }
 .score dt { font-weight: 400; color: var(--soft); }
 footer { margin-top: 3rem; padding-bottom: 2rem; }
-footer p { border-top: 1px solid var(--line); padding-top: 1rem; }
+footer p:first-child { border-top: 1px solid var(--line); padding-top: 1rem; }
 @media (min-width: 48rem) { .featured { margin-inline: 0; padding: 1.5rem; border-radius: 8px; } }

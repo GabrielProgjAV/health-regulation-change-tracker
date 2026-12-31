@@ -6,7 +6,8 @@
    "act_id": "res-9000-2096",
    "url": "https://example.test/res-9000-2096.htm",
    "captured_on": null,
-   "complete": false
+   "complete": false,
+   "summary": "Frase de prueba: aquí va una línea sobre la norma, escrita por una persona."
   },
   {
    "act_id": "res-9001-2097",

@@ -13,9 +13,11 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated, Self
 
+import yaml
 from jinja2 import Environment, PackageLoader, StrictUndefined
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
+from hrct.fetch import PROJECT_URL
 from hrct.models import (
     CHANGE_LABEL_DISPLAY_ES,
     AnnotatedAct,
@@ -49,6 +51,7 @@ class SiteAct(_Data):
     url: Annotated[str, StringConstraints(pattern=r"^https://")]
     captured_on: date | None = None
     complete: bool  # False: "cobertura insuficiente"
+    summary: Annotated[str, StringConstraints(min_length=1, max_length=140)] | None = None
 
     @property
     def name(self) -> str:
@@ -103,6 +106,7 @@ def collect(
     reviewed: Iterable[AnnotatedAct],
     captures: dict[str, tuple[list[Block], date] | None],
     featured: str,
+    summaries: dict[str, str] | None = None,
     development: SiteScore | None = None,
     final: SiteScore | None = None,
 ) -> tuple[SiteData, list[str]]:
@@ -110,6 +114,10 @@ def collect(
 
     ``captures``: act id -> its blocks and capture date, or ``None`` without a complete text.
     """
+    corpus = list(corpus)
+    summaries = summaries or {}
+    if unknown := sorted(summaries.keys() - {act.id for act in corpus}):
+        raise ValueError(f"summaries of acts that are not in the corpus: {unknown}")
     done = {act.act_id for act in reviewed}
     acts: list[SiteAct] = []
     left_out: list[str] = []
@@ -125,6 +133,7 @@ def collect(
                 url=act.source_url,
                 captured_on=capture[1] if capture else None,
                 complete=capture is not None,
+                summary=summaries.get(act.id),
             )
         )
         blocks |= {b.block_id: b for b in capture[0]} if capture else {}
@@ -155,6 +164,14 @@ def collect(
         final=final,
     )
     return data, left_out
+
+
+def load_summaries(path: Path) -> dict[str, str]:
+    """Act id -> its one-line summary, written by a person. Empty ones are left out."""
+    if not path.is_file():
+        return {}
+    found = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return {act_id: " ".join(text.split()) for act_id, text in found.items() if text}
 
 
 # -------------------------------------------------------------------------- build
@@ -196,6 +213,9 @@ def build_site(data: SiteData, out: Path) -> list[Path]:
         "label_text": lambda act: CHANGE_LABEL_DISPLAY_ES[label(act, data.changes)],
         "received": lambda act: steps(c for c in data.changes if c.target == act.act_id),
         "made": lambda act: steps(c for c in data.changes if c.source == act.act_id),
+        "targets": lambda act: len({c.target for c in data.changes if c.source == act.act_id}),
+        "unread": lambda act: [a for a in data.acts if not a.complete and a.act_id != act.act_id],
+        "project_url": PROJECT_URL,
         "sources": {act.act_id: act for act in data.acts},
         "join": join,
         "pronoun": pronoun,

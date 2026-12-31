@@ -29,7 +29,7 @@ from hrct.models import (
 from hrct.parse import ParseResult, parse_html
 from hrct.review import changes_to_review
 from hrct.sheet import convert_sheet, create_sheet
-from hrct.site import SiteData, SiteScore, build_site, collect
+from hrct.site import SiteData, SiteScore, build_site, collect, load_summaries
 from hrct.validate_capture import CaptureCheck, validate_capture
 
 app = typer.Typer(
@@ -443,6 +443,9 @@ def site_data(
     featured: Annotated[
         str, typer.Option("--featured", help="Act that opens the home page.")
     ] = "co-minsalud-res-2275-2023",
+    summaries: Annotated[
+        Path, typer.Option("--summaries", help="One-line summaries written by a person.")
+    ] = Path("summaries.yaml"),
 ) -> None:
     """Gather what the site shows in data/site.json: reviewed changes and their evidence.
 
@@ -473,6 +476,7 @@ def site_data(
         reviewed,
         captures,
         featured,
+        summaries=load_summaries(summaries),
         development=_site_score(data_dir / "eval" / "development.json"),
         final=_site_score(data_dir / FINAL_REPORT),
     )

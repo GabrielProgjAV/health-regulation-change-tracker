@@ -23,6 +23,10 @@ us. The site must also be built without the downloaded pages.
    "cambios expresos detectados".
 5. The interface does not use the word "vigente". An evidence paragraph can contain "vigencia",
    because it is quoted as it is.
+6. "Sin cambios expresos detectados en el corpus" always comes with a warning while another act of the
+   corpus is incomplete, because the missing text could change this one (ADR 0004). For the same reason,
+   an incomplete act shows "Cambia a otras: no se puede saber", never 0.
+7. The one-line summary of an act is written by a person in `summaries.yaml`. Without it, nothing is shown.
 
 ## Alternatives considered
 

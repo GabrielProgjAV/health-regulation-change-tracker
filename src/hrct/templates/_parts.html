@@ -14,6 +14,19 @@
 {% endif %}
 {% endmacro %}
 
+{# "Cambia a otras: 3" counts acts, not changes. Unknown is never shown as 0. #}
+{% macro outgoing(act, link=false) %}
+<p class="outgoing">{% if link and act.complete and targets(act) %}<a href="#hace">Cambia a otras: {{ targets(act) }}</a>{% else %}Cambia a otras: {{ targets(act) if act.complete else "no se puede saber" }}{% endif %}</p>
+{% endmacro %}
+
+{# "No changes" can be wrong if part of the corpus could not be read (ADR 0004). #}
+{% macro caveat(act) %}
+{% set missing = unread(act) %}
+{% if missing and not received(act) %}
+Ojo: {% if missing|length == 1 %}1 norma del corpus está incompleta{% else %}{{ missing|length }} normas del corpus están incompletas{% endif %} y podría haber cambios que no vemos.
+{% endif %}
+{% endmacro %}
+
 {% macro evidence(step) %}
 {% set source = sources[step.source] %}
 <details>

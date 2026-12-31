@@ -28,10 +28,17 @@
     {% for act in data.acts %}
     <li>
       <h3><a href="normas/{{ act.act_id }}.html">{{ act.name }}</a></h3>
+      {% if act.summary %}
+      <p class="summary">{{ act.summary }}</p>
+      {% endif %}
       {{ parts.badge(act) }}
       {% for last in received(act)[-1:] %}
       <p class="small">{{ last.year }}: {{ pronoun(last.source, "el") }} {{ act_name(last.source) }} {{ parts.what(last)|trim }}.</p>
       {% endfor %}
+      {% if parts.caveat(act)|trim %}
+      <p class="small">{{ parts.caveat(act)|trim }}</p>
+      {% endif %}
+      {{ parts.outgoing(act) }}
     </li>
     {% endfor %}
   </ul>

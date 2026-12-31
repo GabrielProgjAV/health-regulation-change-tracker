@@ -5,11 +5,13 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+import yaml
 from bs4 import BeautifulSoup
 from pydantic import ValidationError
 from typer.testing import CliRunner
 
 from hrct.cli import app
+from hrct.corpus import load_corpus
 from hrct.models import (
     ActType,
     AnnotatedAct,
@@ -23,7 +25,7 @@ from hrct.models import (
     UnitRef,
 )
 from hrct.parse import parse_html
-from hrct.site import SiteData, build_site, collect, label, part_name, steps
+from hrct.site import SiteData, build_site, collect, label, load_summaries, part_name, steps
 from tests.conftest import FIXTURES
 
 FICTIONAL = FIXTURES / "site_fictional.json"
@@ -228,3 +230,62 @@ def test_site_command(tmp_path):
     )
     assert result.exit_code == 0, result.output
     assert (tmp_path / "site" / "style.css").is_file()
+
+
+def _card(pages, act_id):
+    [link] = pages["index.html"].select(f'.cards a[href="normas/{act_id}.html"]')
+    return _text(link.find_parent("li"))
+
+
+def test_changes_made_are_shown_in_the_list_and_on_the_page(pages):
+    assert "Cambia a otras: 2" in _card(pages, "res-9011-2098")  # two acts
+    assert "Cambia a otras: 1" in _card(pages, "res-9001-2097")  # two changes, one act
+    assert "Cambia a otras: 2" in _text(pages["normas/res-9011-2098.html"])
+
+
+def test_incomplete_act_never_shows_zero_changes_made(pages):
+    assert "Cambia a otras: no se puede saber" in _card(pages, "res-9000-2096")
+    assert "Cambia a otras: no se puede saber" in _text(pages["normas/res-9000-2096.html"])
+
+
+def test_no_changes_warns_about_incomplete_acts(data, tmp_path, pages):
+    warning = "Ojo: 1 norma del corpus está incompleta"
+    assert warning in _card(pages, "cir-7-2098")
+    page = pages["normas/cir-7-2098.html"]
+    assert warning in _text(page)
+    assert "Resolución 9000 de 2096" in _text(page.select_one(".notice"))
+    assert warning not in _card(pages, "res-9002-2097")  # it has changes
+    whole = [act.model_copy(update={"complete": True}) for act in data.acts]
+    build_site(data.model_copy(update={"acts": whole}), tmp_path)
+    assert "Ojo:" not in (tmp_path / "index.html").read_text(encoding="utf-8")
+
+
+def test_summary_is_shown_only_if_a_person_wrote_it(pages):
+    assert "Frase de prueba" in _card(pages, "res-9000-2096")
+    assert "Frase de prueba" in _text(pages["normas/res-9000-2096.html"])
+    assert len(pages["index.html"].select(".summary")) == 1
+    assert not pages["normas/res-9001-2097.html"].select(".lead")
+
+
+def test_summaries_file(tmp_path):
+    path = tmp_path / "summaries.yaml"
+    assert load_summaries(path) == {}
+    path.write_text('a: ""\nb: Una frase.\nc:\n', encoding="utf-8")
+    assert load_summaries(path) == {"b": "Una frase."}
+    with pytest.raises(ValueError, match="not in the corpus"):
+        collect([_act(9000)], [], [], {_act(9000).id: None}, _act(9000).id, summaries={"b": "x"})
+
+
+def test_repository_summaries_belong_to_the_corpus():
+    root = Path(__file__).parent.parent
+    listed = yaml.safe_load((root / "summaries.yaml").read_text(encoding="utf-8"))
+    assert listed.keys() <= {act.id for act in load_corpus(root / "corpus.yaml")}
+
+
+def test_source_and_author_are_named(pages):
+    about = _text(pages["como-funciona.html"])
+    assert "normograma de la Superintendencia Nacional de Salud" in about
+    for page in pages.values():
+        link = page.select_one("footer a")
+        assert link.text == "Hecho por Gabriel Ramos"
+        assert link["href"].endswith("/health-regulation-change-tracker")

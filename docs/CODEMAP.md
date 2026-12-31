@@ -190,8 +190,9 @@ Depends on: `models`, git. Tests: `tests/test_evaluate.py`.
 ## `site.py`
 Static site with jinja2 (#17, ADR 0006). Templates and CSS in `src/hrct/templates/`. No JavaScript.
 - `SiteData` (`SiteAct`, `SiteChange`, `Evidence`, `SiteScore`) — all that the site shows, in one JSON file.
-- `collect(corpus, events, reviewed, captures, featured, development=None, final=None)` — `SiteData` and the
+- `collect(corpus, events, reviewed, captures, featured, summaries=None, development=None, final=None)` — `SiteData` and the
   acts left out because nobody has reviewed them. Only accepted changes and their evidence paragraphs.
+- `load_summaries(path)` — `summaries.yaml` (act id → one line written by a person); empty ones are left out.
 - `build_site(data, out)` — writes the pages.
 - `label(act, changes)` — label of the changes an act receives; coverage is a separate fact.
 - `steps(changes)`, `Step` — timeline entries, by year and number of the act that makes the change.

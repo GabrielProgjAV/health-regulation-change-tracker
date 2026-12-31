@@ -11,7 +11,7 @@
 {% block content %}
 <h1>Cómo funciona</h1>
 <ol>
-  <li>Guardamos la página oficial de cada norma, con su fecha.</li>
+  <li>Guardamos la página de cada norma, con su fecha. La fuente es el <a href="https://normograma.supersalud.gov.co/">normograma de la Superintendencia Nacional de Salud</a>.</li>
   <li>Separamos el texto de la norma de las notas del editor. Las notas no cuentan como prueba.</li>
   <li>Una persona lee los artículos y anota cada cambio que ordenan, con su párrafo. Solo eso se publica aquí.</li>
   <li>Aparte, un programa con reglas fijas, sin inteligencia artificial, busca los mismos cambios. Abajo ves cuánto acierta.</li>
@@ -31,7 +31,7 @@
   <li>Solo mostramos cambios escritos de forma expresa, no los que haya que interpretar.</li>
   <li>Solo revisamos {{ data.acts|length }} normas. Puede haber cambios en otras.</li>
   <li>No damos día ni mes de los cambios: los ordenamos por año y número de norma.</li>
-  <li>Si la fuente no trae completa una norma, lo decimos: «cobertura insuficiente».</li>
+  <li>Si la fuente no trae completa una norma, lo decimos: «cobertura insuficiente». Esa norma podría cambiar a otras sin que lo veamos.</li>
 </ul>
 
 <h2>Cuánto acierta el programa</h2>

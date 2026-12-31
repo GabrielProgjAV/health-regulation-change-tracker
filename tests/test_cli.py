@@ -254,7 +254,9 @@ def test_site_data_is_written_from_the_captures_and_the_gold_files(workspace, tm
     act_id = "co-minsalud-res-9001-2099"
     (gold / "annotated_acts.jsonl").write_text(f'{{"act_id": "{act_id}"}}\n', encoding="utf-8")
     options = ["--corpus", str(tmp_path / "corpus.yaml"), "--data-dir", str(data)]
-    result = CliRunner().invoke(app, ["site-data", *options, "--featured", act_id])
+    result = CliRunner().invoke(
+        app, ["site-data", *options, "--featured", act_id, "--summaries", str(tmp_path / "none")]
+    )
     assert result.exit_code == 0, result.output
     assert "1 act(s), 0 change(s)" in result.output
     assert '"captured_on": "2099-01-01"' in (data / "site.json").read_text(encoding="utf-8")
