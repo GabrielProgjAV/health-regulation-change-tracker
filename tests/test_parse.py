@@ -1,7 +1,7 @@
 import pytest
 
 from hrct.models import BlockKind
-from hrct.parse import ParseConfig, parse_html
+from hrct.parse import ParseConfig, decode_html, parse_html
 from tests.conftest import FIXTURE_ACT_ID, load_fixture
 
 
@@ -432,3 +432,31 @@ def test_source_act_is_not_guessed(note):
     [block] = [b for b in result.body_blocks if b.text_from]
     assert (block.text_from.act, block.text_from.article) == (None, None)
     assert any("cannot tell which act" in w for w in result.warnings)
+
+
+# --------------------------------------------------------------- bytes that are not UTF-8
+
+
+def test_text_after_invalid_bytes_is_not_lost():
+    # On Windows, giving these bytes to BeautifulSoup ended the page at the first one.
+    page = load_fixture("act_invalid_bytes.html")
+    assert page.count(b"\x81") == 3
+    result = parse_html(page, FIXTURE_ACT_ID)
+    assert [b.block_id.split("/", 1)[1] for b in result.body_blocks] == [
+        "art-1/p-1", "art-2/p-1", "annex-1/p-1", "annex-1/p-2", "annex-1/p-3",
+    ]  # fmt: skip
+    texts = [b.text_normalized for b in result.body_blocks]
+    assert texts[-1] == "Último párrafo del anexo, después de los bytes dañados."
+    assert texts[-2] == 'El campo (\ufffdgFicticio\ufffdh) usa la tabla \ufffd"Inventada".'
+    assert any(w.startswith("3 character(s) are not valid UTF-8") for w in result.warnings)
+
+
+def test_valid_bytes_and_text_give_the_same_blocks_without_a_warning():
+    page = load_fixture("act_basic.html")
+    from_bytes, from_text = (parse_html(p, FIXTURE_ACT_ID) for p in (page, page.decode()))
+    assert from_bytes.blocks == from_text.blocks
+    assert not any("UTF-8" in w for w in from_bytes.warnings)
+
+
+def test_replacement_characters_already_in_the_page_are_not_counted():
+    assert decode_html("\ufeffcaf\ufffd".encode() + b"\x81") == ("caf\ufffd\ufffd", 1)

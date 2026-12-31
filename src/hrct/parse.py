@@ -190,8 +190,11 @@ def parse_html(html: str | bytes, act_id: str, config: ParseConfig = DEFAULT_CON
     Block ids depend only on the document structure (unit path + position inside the
     unit), never on the text, so re-parsing the same page yields the same ids.
     """
-    soup = BeautifulSoup(html, "lxml")
+    text, replaced = decode_html(html)
+    soup = BeautifulSoup(text, "lxml")
     warnings: list[str] = []
+    if replaced:
+        warnings.append(replaced_bytes_warning(replaced))
     title = find_title(soup, config)
 
     container = _find_container(soup, config)
@@ -269,6 +272,24 @@ def parse_html(html: str | bytes, act_id: str, config: ParseConfig = DEFAULT_CON
         article_labels=tracker.article_labels,
         heading_mismatches=tracker.heading_mismatches,
     )
+
+
+def decode_html(html: str | bytes) -> tuple[str, int]:
+    """Text of a page and how many characters could not be read (they become U+FFFD).
+
+    Bytes must never reach BeautifulSoup: with invalid UTF-8 it guesses another encoding, and
+    on Windows lxml then stops at the first bad byte, without an error. The rest of the page
+    was silently lost there, but not on Linux.
+    """
+    if isinstance(html, str):
+        return html, 0
+    text = html.decode("utf-8-sig", errors="replace")
+    already_there = html.count("\ufffd".encode())
+    return text, text.count("\ufffd") - already_there
+
+
+def replaced_bytes_warning(count: int) -> str:
+    return f"{count} character(s) are not valid UTF-8 and were replaced with U+FFFD"
 
 
 def find_title(soup: BeautifulSoup, config: ParseConfig = DEFAULT_CONFIG) -> str | None:

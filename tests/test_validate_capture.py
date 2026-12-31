@@ -235,3 +235,10 @@ def test_own_citation_after_the_quotation_still_counts():
 def test_entry_into_force_inside_quoted_text_is_not_the_own_one():
     check = _check(*_amending("La presente resolución rige a partir de 2099."), _article(2))
     assert len(check.warnings) == 1
+
+
+def test_invalid_bytes_are_a_warning_and_the_whole_page_is_measured(fixture_act):
+    check = validate_capture(load_fixture("act_invalid_bytes.html"), 200, act=fixture_act)
+    assert check.status is CaptureStatus.VALID, check.reasons
+    assert check.warnings == ("3 character(s) are not valid UTF-8 and were replaced with U+FFFD",)
+    assert check.body_text_length > 250

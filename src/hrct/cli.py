@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated
 
@@ -164,7 +165,7 @@ def parse_cmd(
         )
         results.append(result)
         _print_summary(result, show)
-        _print_check_warnings(check)
+        _print_check_warnings(check, already_shown=result.warnings)
         typer.echo(f"  -> {out_path}")
 
     _report_changes_to_review(results, data_dir / "review.jsonl", write=not only)
@@ -221,9 +222,10 @@ def _usable_body(
     return None, newest
 
 
-def _print_check_warnings(check: CaptureCheck) -> None:
+def _print_check_warnings(check: CaptureCheck, already_shown: Sequence[str] = ()) -> None:
     for warning in check.warnings:
-        typer.echo(f"  WARNING: {warning}")
+        if warning not in already_shown:
+            typer.echo(f"  WARNING: {warning}")
 
 
 def _load_capture_body(data_dir: Path, capture: Capture) -> bytes | None:
