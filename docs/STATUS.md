@@ -49,7 +49,8 @@ M0 (Day 1 scaffolding) is complete.
 | #7 Close the corpus list, #8 Verify URLs by hand | 14 of 12-15 acts in `corpus.yaml` (4 are test acts), all with a URL verified by Gabriel |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
 | Freeze and test acts (#12) | Parser and rules frozen at `c915798` (`data/eval/frozen_commit.txt`, PR #48), 14 of 14 changes in "desarrollo" and no false positives, so there was no round of corrections. Test acts, captured on 2026-12-31 after freezing: 510, 2805 and 1036 de 2022 (VALID), and 2806 de 2022 (INCOMPLETE, does not count). Waiting for Gabriel to annotate them; the extractor has not run on them |
-| Static site (#17) | Code merged (PR #49), tested with fictional acts. Not published |
+| Static site (#17) | Code merged (PR #49) and summaries by Gabriel (PR #51). `data/site.json` is not committed yet. Not published |
+| Publication (#18) | Workflow ready, never run. Gabriel has to turn on Pages in the settings of the repository |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
@@ -63,7 +64,8 @@ M0 (Day 1 scaffolding) is complete.
 
 ## Decisions made
 
-- **Site published on GitHub Pages** (#18, milestone M5). Only decided: no workflow or site yet.
+- **Site published on GitHub Pages** (#18, milestone M5): workflow `pages.yml`, run only by hand, from `main`
+  and from `data/site.json`, without secrets. It stops if that file is missing or fictional. Not run yet.
 - **robots.txt policy** (ADR 0003), including redirects: up to 5, same server only, never from
   `https` down to `http`.
 - **Unrecognised `<...>` text** (ADR 0002): set apart as `NEEDS_REVIEW`, never `BODY` or evidence.
