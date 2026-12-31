@@ -119,7 +119,8 @@ Depends on: `models`, `parse`. Tests: `tests/test_review.py`.
 Annotation spreadsheet (#10): tabs `Lectura`, `Cambios` and `Control`. See `docs/annotation-guide.md`.
 - `create_sheet(path, acts)` — empty sheet from `(LegalAct, ParseResult | None)` pairs; never overwrites.
 - `convert_sheet(path, corpus, results)` — read a filled-in sheet into a `SheetConversion`.
-- `SheetConversion` — `events`, `reviewed`, `problems` (to fix) and `pending` (left out, with the reason).
+- `SheetConversion` — `events`, `reviewed`, `problems` (to fix), `pending` (left out, with
+  the reason) and `warnings` (converted, worth a second look).
 - `read_part(text)` — "art 5 par 2 lit b" → `UnitRef`.
 - `act_name(act)` — "Resolución 9001 de 2099".
 - Tab, column and drop-down names: `READING`, `CHANGES`, `CONTROL`, `*_COLUMNS`, `EFFECTS`, `SCOPES`...

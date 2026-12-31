@@ -230,3 +230,38 @@ def test_change_to_an_annex_becomes_an_event(path):
     out = _convert(path)
     assert (out.problems, out.pending) == ([], [])
     assert out.events[0].target_unit.path() == "annex-1"
+
+
+def test_act_without_a_usable_capture_cannot_be_reviewed(path):
+    _fill(path)
+    book = load_workbook(path)
+    book[CONTROL]["D4"] = "sí"
+    book.save(path)
+    out = _convert(path)
+    assert out.problems == [
+        "Control row 4: 'Revisada' cannot be 'sí': Resolución 9003 de 2099 has no usable capture"
+    ]
+    assert [a.act_id for a in out.reviewed] == [ACTS[0].id]
+
+
+@pytest.mark.parametrize(
+    ("entity", "warned"),
+    [(None, False), ("MinSalud", False), ("Entidad ficticia", False), ("Supersalud", True)],
+)
+def test_entity_that_contradicts_the_corpus_is_a_warning(path, entity, warned):
+    _fill(path, GOOD_ROW | {"Entidad": entity})
+    out = _convert(path)
+    assert out.problems == []
+    assert out.events[0].target_act_id == ACTS[1].id
+    assert len(out.warnings) == warned
+    if warned:
+        assert out.warnings[0].startswith("Cambios row 2: 'Entidad' says 'Supersalud'")
+
+
+@pytest.mark.parametrize(
+    ("column", "formula"), [("Fecha de efecto", "=DATE(2099,7,1)"), ("Duda", '="sí"')]
+)
+def test_formula_without_a_saved_result_is_a_problem(path, column, formula):
+    _fill(path, GOOD_ROW | {column: formula})  # openpyxl saves formulas without their result
+    [message] = _convert(path).problems
+    assert message.startswith(f"Cambios row 2: {column!r} is a formula without a saved result")

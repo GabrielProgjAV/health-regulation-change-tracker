@@ -219,6 +219,8 @@ def sheet_convert(
     converted = convert_sheet(sheet, acts, results)
     for message in converted.pending:
         typer.echo(f"NOT CONVERTED  {message}")
+    for message in converted.warnings:
+        typer.echo(f"WARNING        {message}")
     for message in converted.problems:
         typer.echo(f"PROBLEM        {message}")
     if converted.problems:
