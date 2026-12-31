@@ -34,6 +34,7 @@ M0 (Day 1 scaffolding) is complete.
 | P1: text quoted for another act (part of #6, ADR 0005) | PR #36 |
 | P2: text given by another act (part of #5, ADR 0002) and list of changes to review (ADR 0005) | PR #38 |
 | Bug: text lost on Windows after bytes that are not UTF-8 (Res. 1884 de 2024: 116 of 282 BODY blocks); CI also on Windows | PR #39 |
+| P3: warnings for images and for annexes that are not on the page (part of #6) | PR #40 |
 
 ## In progress
 
@@ -42,14 +43,13 @@ M0 (Day 1 scaffolding) is complete.
 | #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
 | Annotation sheet and its converter (#10), answers of #9, rule for annexes | PR open |
-| P3: warnings for images and for annexes that are not on the page (#6) | PR #40 |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
 
 | Milestone | Issues |
 |---|---|
-| M2 Gold annotations | #9 Annotation guide open questions · #10 Gold set format · #11 Annotate by hand · #12 Freeze the evaluation set · Manual transcription of articles missing in the source (ADR 0004, no issue yet) |
+| M2 Gold annotations | #10 Loader of the gold files · #11 Annotate by hand · #12 Freeze the evaluation set · Manual transcription of articles missing in the source (ADR 0004, no issue yet) |
 | M3 Rules extractor | #13 Rules-based extractor · #14 Evaluation metrics |
 | M5 Static site & demo | #17 Static site · #18 Demo without API key |
 | M6 Portfolio polish | #19 Portfolio polish |
