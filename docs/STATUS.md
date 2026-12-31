@@ -41,6 +41,9 @@ M0 (Day 1 scaffolding) is complete.
 | Annotation sheet: act without capture marked as reviewed, contradicting `Entidad`, formulas without result; what is read (guide) | PR #45 |
 | Rules-based extractor and `hrct extract` (#13) | PR #46 |
 | Metrics and `hrct evaluate` (#14) | PR #47 |
+| Freeze of the rules at `c915798` and test acts (#12): 14 of 14 changes in "desarrollo", no round of corrections; 510, 2805 and 1036 de 2022 to measure, 2806 de 2022 does not count | PRs #48, #50 |
+| **Final measurement** (#12), run once on 2026-12-31 with the rules of `c915798`: 9 of 9 changes in 3 acts, no false positives, 0 not understood. Small sample. Report: `data/eval/final_report.json` | PR #53 |
+| Workflow that publishes the site by hand (#18) | PR #52 |
 
 ## In progress
 
@@ -48,16 +51,15 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 14 of 12-15 acts in `corpus.yaml` (4 are test acts), all with a URL verified by Gabriel |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Freeze and test acts (#12) | Parser and rules frozen at `c915798` (`data/eval/frozen_commit.txt`, PR #48), 14 of 14 changes in "desarrollo" and no false positives, so there was no round of corrections. Test acts, captured on 2026-12-31 after freezing: 510, 2805 and 1036 de 2022 (VALID), and 2806 de 2022 (INCOMPLETE, does not count). Waiting for Gabriel to annotate them; the extractor has not run on them |
 | Static site (#17) | Code merged (PR #49) and summaries by Gabriel (PR #51). `data/site.json` is not committed yet. Not published |
-| Publication (#18) | Workflow ready, never run. Gabriel has to turn on Pages in the settings of the repository |
+| Publication (#18) | Pages turned on by Gabriel. The workflow has never been run |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
 
 | Milestone | Issues |
 |---|---|
-| M2 Gold annotations | #10 Loader of the gold files · #11 Annotate by hand · #12 Final measurement · Manual transcription of articles missing in the source (ADR 0004, no issue yet) |
+| M2 Gold annotations | #10 Loader of the gold files · #11 Annotate by hand · Manual transcription of articles missing in the source (ADR 0004, no issue yet) |
 | M5 Static site & demo | #17 Static site · #18 Demo without API key |
 | M6 Portfolio polish | #19 Portfolio polish |
 | M4 LLM extractor & comparison | #15 LLM-assisted extractor · #16 Compare extractors |
@@ -144,7 +146,9 @@ M0 (Day 1 scaffolding) is complete.
   2026, 2284 and 2335 de 2023 that are only a link or a reference. `hrct parse` warns about them.
 - **Parser based on 10 real pages**: long acts split in parts, spelled-out headings and other note
   wordings are unknown (see `TODO(real-html)` in `src/hrct/parse.py`).
-- **Small test set** (#12): only 3 acts can be measured, so the final result will say little by itself.
+- **Small test set** (#12): the final result is 9 changes in 3 acts. 7 of the 9 are repeals of whole acts, 6 of
+  them ordered by one act, and there is no addition ("adiciona"). A 100% here does not mean that the rules
+  read every act well. Always give the counts with the result.
 - **Corpus not closed** (#7): 14 of 12-15 acts, all with a verified URL.
 - **No direct tests** for `corpus.py` and the `fetch` command (see docs/CODEMAP.md).
 - **Strict branch protection**: after each merge, other open PRs fall behind `main` and need
