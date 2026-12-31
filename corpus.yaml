@@ -131,7 +131,17 @@ acts:
     url_to_verify: false
     eval_group: prueba
 
-  # TODO(gabriel): add the remaining 0-2 acts of the corpus here, one entry per act,
+  # Replaces 2806 (incomplete in the source) for measuring. Decided before `--final` was run.
+  - id: co-minsalud-res-1036-2022
+    act_type: RESOLUCION
+    number: "1036"
+    year: 2022
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_1036_2022.htm
+    url_to_verify: false
+    eval_group: prueba
+
+  # TODO(gabriel): add the remaining 0-1 acts of the corpus here, one entry per act,
   # each with url_to_verify: true until its URL has been checked by hand.
   # Acts that are only *targets* of a change (e.g. repealed acts outside this list)
   # do not need an entry: events pointing to them are marked target_in_corpus: false.
