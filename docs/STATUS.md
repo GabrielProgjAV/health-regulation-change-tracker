@@ -46,9 +46,10 @@ M0 (Day 1 scaffolding) is complete.
 
 | Item | State |
 |---|---|
-| #7 Close the corpus list, #8 Verify URLs by hand | 13 of 12-15 acts in `corpus.yaml` (3 are test acts), all with a URL verified by Gabriel |
+| #7 Close the corpus list, #8 Verify URLs by hand | 14 of 12-15 acts in `corpus.yaml` (4 are test acts), all with a URL verified by Gabriel |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Freeze and test acts (#12) | Parser and rules frozen at `c915798` (`data/eval/frozen_commit.txt`), 14 of 14 changes in "desarrollo" and no false positives, so there was no round of corrections. 3 test acts added after that and captured on 2026-12-31 (4 GET with robots.txt, no retries): 2 VALID, 1 INCOMPLETE (2806 de 2022), which does not count. Waiting for Gabriel to annotate them; the extractor has not run on them |
+| Freeze and test acts (#12) | Parser and rules frozen at `c915798` (`data/eval/frozen_commit.txt`, PR #48), 14 of 14 changes in "desarrollo" and no false positives, so there was no round of corrections. Test acts, captured on 2026-12-31 after freezing: 510, 2805 and 1036 de 2022 (VALID), and 2806 de 2022 (INCOMPLETE, does not count). Waiting for Gabriel to annotate them; the extractor has not run on them |
+| Static site (#17) | Code merged (PR #49), tested with fictional acts. Not published |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
@@ -97,6 +98,10 @@ M0 (Day 1 scaffolding) is complete.
 - **Gold set format** (#10): a spreadsheet converted into JSONL. The sheet is never committed.
 - **Test set** (#12): the current 10 acts are for development. 2 or 3 new ones only for measuring: their
   content is not shown and no extractor is adjusted with them.
+- **Change of a test act, decided before measuring** (#12, 2026-12-31): 2806 de 2022 was replaced by 1036
+  de 2022. Reason: the source omits article 2 of 2806, so it cannot be read completely and does not count.
+  Gabriel chose 1036. When this was decided, `--final` had not been run, the extractor had not run on any
+  test act, the test sheet was empty and the rules were already frozen at `c915798`.
 - **Note boxes filled by JavaScript** (`.js` files): not downloaded for now.
 - **Parser frozen** after the external review: it only changes if a real page fails. Known gaps are in one
   issue for after the demo.
@@ -110,7 +115,10 @@ M0 (Day 1 scaffolding) is complete.
 
 ## Risks
 
-- **The source omits articles**: the normogram page of Res. 2275 de 2023 ends at article 21. Gabriel
+- **The source omits articles (2806 de 2022)**: its normogram page cites its own article 2 and does not
+  have it. The numbering jumps from 1 to 3. The capture is INCOMPLETE and the act stays in the corpus with
+  "cobertura insuficiente" (ADR 0004). The parser was not changed for it.
+- **The source omits articles (2275 de 2023)**: the normogram page of Res. 2275 de 2023 ends at article 21. Gabriel
   checked the official PDF: articles 22 ("seguimiento y control") and 23 ("vigencia y derogatorias")
   exist. The capture is now INCOMPLETE. Its express repeals, if any, would be in the missing part
   and we do not see them (ADR 0004).
@@ -134,8 +142,8 @@ M0 (Day 1 scaffolding) is complete.
   2026, 2284 and 2335 de 2023 that are only a link or a reference. `hrct parse` warns about them.
 - **Parser based on 10 real pages**: long acts split in parts, spelled-out headings and other note
   wordings are unknown (see `TODO(real-html)` in `src/hrct/parse.py`).
-- **Small test set** (#12): only 2 acts can be measured, so the final result will say little by itself.
-- **Corpus not closed** (#7): 13 of 12-15 acts, all with a verified URL.
+- **Small test set** (#12): only 3 acts can be measured, so the final result will say little by itself.
+- **Corpus not closed** (#7): 14 of 12-15 acts, all with a verified URL.
 - **No direct tests** for `corpus.py` and the `fetch` command (see docs/CODEMAP.md).
 - **Strict branch protection**: after each merge, other open PRs fall behind `main` and need
   "Update branch" before merging.
