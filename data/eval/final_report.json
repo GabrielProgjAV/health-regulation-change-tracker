@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-31T17:11:58+00:00",
+  "frozen_commit": "c915798622a482c75220ba110054daa6714bb719",
+  "group": "prueba",
+  "acts": [
+    "co-minsalud-res-510-2022",
+    "co-minsalud-res-2805-2022",
+    "co-minsalud-res-1036-2022"
+  ],
+  "not_reviewed": [],
+  "insufficient_coverage": [
+    "co-minsalud-res-2806-2022"
+  ],
+  "strict": {
+    "hits": 9,
+    "false_positives": 0,
+    "missed": 0
+  },
+  "acts_and_effect": {
+    "hits": 9,
+    "false_positives": 0,
+    "missed": 0
+  },
+  "not_understood": 0,
+  "hits": [
+    "res-1036-2022 res-1077-2000 DEROGA WHOLE_ACT",
+    "res-1036-2022 res-1531-2014 DEROGA WHOLE_ACT",
+    "res-1036-2022 res-3374-2000 DEROGA WHOLE_ACT",
+    "res-1036-2022 res-4144-1999 DEROGA WHOLE_ACT",
+    "res-1036-2022 res-4449-2014 DEROGA WHOLE_ACT",
+    "res-1036-2022 res-951-2002 DEROGA WHOLE_ACT",
+    "res-2805-2022 res-510-2022 MODIFICA SPECIFIC_UNIT art-1",
+    "res-2805-2022 res-510-2022 SUSTITUYE SPECIFIC_UNIT annex",
+    "res-510-2022 res-506-2021 DEROGA WHOLE_ACT"
+  ],
+  "false_positives": [],
+  "missed": []
+}
