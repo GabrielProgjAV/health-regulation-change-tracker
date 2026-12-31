@@ -69,7 +69,7 @@ normogram pages (see its docstring and `TODO(real-html)`).
 - `ARTICLE_RE`, `PARAGRAPH_RE`, `NUMERAL_RE`, `LITERAL_RE`, `CHAPTER_RE`, `ANNEX_RE`, `CLOSING_RE` —
   unit and section heading regexes.
 - `KNOWN_NOTE_RE` — openings of inline `<...>` notes; any other `<` text is `NEEDS_REVIEW`.
-- `ParseResult` — `act_id`, `title`, `blocks`, `warnings`, `container_found`, `article_labels`,
+- `ParseResult` — `act_id`, `title`, `blocks`, `warnings`, `container_found`, `article_anchors`, `article_labels`,
   `heading_mismatches`; properties `body_blocks`, `note_blocks`, `review_blocks`, `quoted_blocks`, `unquoted_blocks`,
   `extraction_blocks` (the only ones an extractor may read), `article_count`, `body_text_length`.
 - `parse_html(html, act_id, config=DEFAULT_CONFIG)` — split a page into BODY / EDITORIAL_NOTE /

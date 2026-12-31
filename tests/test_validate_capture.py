@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from hrct.models import ActType, CaptureStatus, LegalAct
@@ -54,7 +56,7 @@ def test_title_of_another_act_is_invalid():
     )
     check = validate_capture(load_fixture("act_basic.html"), 200, act=other)
     assert check.status is CaptureStatus.INVALID
-    assert any("does not mention" in r for r in check.reasons)
+    assert any("does not start with" in r for r in check.reasons)
 
 
 def test_zero_articles_is_incomplete():
@@ -251,3 +253,33 @@ def test_images_and_annexes_outside_the_page_do_not_make_an_act_incomplete():
         '&lt;Anexo publicado en el Diario Oficial&gt; <img src="tabla_ficticia.gif">',
     )
     assert check.status is CaptureStatus.VALID, check.reasons
+
+
+@pytest.mark.parametrize(
+    ("title", "same_act"),
+    [
+        ("Resolución 9001 de 2099 MSPS", True),
+        ("RESOLUCIÓN NÚMERO 09001 DEL 5 DE ENERO DE 2099", True),
+        ("Resolución 9001 de 2099 (modifica la Resolución 9000 de 2098)", True),
+        ("Resolución 9002 de 2099 (modifica la Resolución 9001 de 2098)", False),
+        ("Resolución 9002 de 2098 (modifica la Resolución 9001 de 2099)", False),
+        ("Decreto 9001 de 2099", False),
+        ("Resolución 9001 (modifica la Resolución 9000 de 2099)", False),
+    ],
+)
+def test_title_must_start_with_the_act(title, same_act, fixture_act):
+    page = load_fixture("act_basic.html").replace(
+        '<h1 class="titulo-documento">Resolución 9001 de 2099</h1>'.encode(),
+        f'<h1 class="titulo-documento">{title}</h1>'.encode(),
+    )
+    expected = CaptureStatus.VALID if same_act else CaptureStatus.INVALID
+    assert validate_capture(page, 200, act=fixture_act).status is expected
+
+
+def test_page_without_article_anchors_is_incomplete(fixture_act):
+    page = load_fixture("act_basic.html").decode("utf-8")
+    without = re.sub(r'<a class="bookmarkaj" name="[^"]+"', "<a", page)
+    assert without != page
+    check = validate_capture(without, 200, act=fixture_act)
+    assert check.status is CaptureStatus.INCOMPLETE
+    assert any("no article anchors" in r for r in check.reasons)

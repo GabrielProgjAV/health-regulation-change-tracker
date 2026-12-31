@@ -302,11 +302,14 @@ def _print_check_warnings(check: CaptureCheck, already_shown: Sequence[str] = ()
 
 
 def _load_capture_body(data_dir: Path, capture: Capture) -> bytes | None:
-    """Raw archived body of a capture, falling back to the cache if the hash matches."""
+    """Archived body of a capture, or its cached copy. Only if it has the recorded sha256."""
     if capture.raw_path:
         raw = data_dir / capture.raw_path
         if raw.is_file():
-            return raw.read_bytes()
+            body = raw.read_bytes()
+            if hashlib.sha256(body).hexdigest() == capture.content_sha256:
+                return body
+            typer.echo(f"  WARNING: {capture.raw_path} is not the captured file (sha256); not used")
     cache = DiskCache(FetchConfig(data_dir=data_dir).cache_dir)
     if cache.has(capture.url):
         body = cache.read(capture.url)
