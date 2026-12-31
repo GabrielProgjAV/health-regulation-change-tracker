@@ -5,21 +5,25 @@ import json
 import logging
 from collections.abc import Sequence
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from hrct.corpus import load_corpus
+from hrct.evaluate import Report, changed_since, evaluate, write_final
 from hrct.extract_rules import NotUnderstood, extract_changes
 from hrct.fetch import DiskCache, FetchConfig, Fetcher, FetchOutcome
 from hrct.manifest import usable_captures
 from hrct.models import (
     CHANGE_LABEL_DISPLAY_ES,
+    AnnotatedAct,
     Capture,
     CaptureStatus,
     ChangeEvent,
     ChangeLabel,
+    EvalGroup,
     LegalAct,
 )
 from hrct.parse import ParseResult, parse_html
@@ -179,19 +183,47 @@ def parse_cmd(
         raise typer.Exit(code=1)
 
 
-SheetArg = Annotated[Path, typer.Option("--sheet", help="Annotation spreadsheet (.xlsx).")]
-DEFAULT_SHEET = Path("data/annotation/annotation.xlsx")
+SheetArg = Annotated[
+    Path | None,
+    typer.Option("--sheet", help="Annotation spreadsheet (.xlsx). Default: the one of the group."),
+]
+TestOpt = Annotated[
+    bool, typer.Option("--test", help="Use the test acts and their own sheet and gold folder.")
+]
+SHEETS = {
+    EvalGroup.DEVELOPMENT: Path("data/annotation/annotation.xlsx"),
+    EvalGroup.TEST: Path("data/annotation/annotation-prueba.xlsx"),
+}
+
+
+def _group(test: bool) -> EvalGroup:
+    return EvalGroup.TEST if test else EvalGroup.DEVELOPMENT
+
+
+def _gold_dir(data_dir: Path, group: EvalGroup) -> Path:
+    """Apart, so converting one sheet never replaces the answers of the other."""
+    return data_dir / "gold" / "prueba" if group is EvalGroup.TEST else data_dir / "gold"
 
 
 @app.command("sheet-new")
 def sheet_new(
     corpus: CorpusOpt = Path("corpus.yaml"),
     data_dir: DataDirOpt = Path("data"),
-    sheet: SheetArg = DEFAULT_SHEET,
+    sheet: SheetArg = None,
     only: OnlyOpt = None,
+    test: TestOpt = False,
 ) -> None:
-    """Create an empty annotation sheet from the captured acts. Never overwrites one."""
-    acts = [(act, _parse_usable(data_dir, act)) for act in _select(load_corpus(corpus), only)]
+    """Create an empty annotation sheet from the captured acts. Never overwrites one.
+
+    Development and test acts never share a sheet.
+    """
+    group = _group(test)
+    sheet = sheet or SHEETS[group]
+    chosen = [a for a in _select(load_corpus(corpus), only) if a.eval_group is group]
+    if not chosen:
+        typer.echo(f"no acts of the group {group.value!r}; nothing was written")
+        raise typer.Exit(code=1)
+    acts = [(act, _parse_usable(data_dir, act)) for act in chosen]
     try:
         create_sheet(sheet, acts)
     except FileExistsError:
@@ -207,20 +239,30 @@ def sheet_new(
 def sheet_convert(
     corpus: CorpusOpt = Path("corpus.yaml"),
     data_dir: DataDirOpt = Path("data"),
-    sheet: SheetArg = DEFAULT_SHEET,
+    sheet: SheetArg = None,
     out: Annotated[
-        Path | None, typer.Option("--out", help="Output folder. Default: <data-dir>/gold.")
+        Path | None,
+        typer.Option("--out", help="Output folder. Default: <data-dir>/gold, or gold/prueba."),
     ] = None,
+    test: TestOpt = False,
 ) -> None:
     """Convert the annotation sheet into events.jsonl and annotated_acts.jsonl.
 
     With any problem nothing is written, so a half-converted sheet is never used.
     """
+    group = _group(test)
+    sheet = sheet or SHEETS[group]
     if not sheet.is_file():
         raise typer.BadParameter(f"{sheet} does not exist", param_hint="--sheet")
     acts = load_corpus(corpus)
     results = [r for act in acts if (r := _parse_usable(data_dir, act)) is not None]
     converted = convert_sheet(sheet, acts, results)
+    members = {act.id for act in acts if act.eval_group is group}
+    converted.problems += [
+        f"{act.act_id} is not of the group {group.value!r}; check --test"
+        for act in converted.reviewed
+        if act.act_id not in members
+    ]
     for message in converted.pending:
         typer.echo(f"NOT CONVERTED  {message}")
     for message in converted.warnings:
@@ -230,7 +272,7 @@ def sheet_convert(
     if converted.problems:
         typer.echo(f"{len(converted.problems)} problem(s) to fix; nothing was written")
         raise typer.Exit(code=1)
-    folder = out or data_dir / "gold"
+    folder = out or _gold_dir(data_dir, group)
     folder.mkdir(parents=True, exist_ok=True)
     for name, items in (
         ("events.jsonl", converted.events),
@@ -255,13 +297,16 @@ def extract(
     """Extract explicit changes with rules, no AI (data/events/rules.jsonl).
 
     Orders that give no event go to data/events/rules_not_understood.jsonl. Only totals are
-    printed, so running it does not show answers to a person who is still annotating.
+    printed, so running it does not show answers to a person who is still annotating. Test acts
+    are left out: only `hrct evaluate --final` reads them, after a person has annotated them.
     """
     acts = load_corpus(corpus)
     events: list[ChangeEvent] = []
     not_understood: list[NotUnderstood] = []
     read = 0
     for act in acts:
+        if act.eval_group is EvalGroup.TEST:
+            continue
         result = _parse_usable(data_dir, act)
         if result is None:
             typer.echo(f"{act.id}: no usable capture; nothing is extracted from it")
@@ -285,6 +330,109 @@ def extract(
         f"{read} act(s) read: {len(events)} candidate event(s), "
         f"{len(not_understood)} not understood -> {folder}"
     )
+
+
+FROZEN_COMMIT = "eval/frozen_commit.txt"
+FINAL_REPORT = "eval/final_report.json"
+
+
+@app.command("evaluate")
+def evaluate_cmd(
+    corpus: CorpusOpt = Path("corpus.yaml"),
+    data_dir: DataDirOpt = Path("data"),
+    final: Annotated[
+        bool,
+        typer.Option("--final", help="Final result, only with the test acts. It runs once."),
+    ] = False,
+) -> None:
+    """Compare the rules with the manual annotations: development acts, or --final.
+
+    The two results are never added up. --final needs every test act reviewed and the rules
+    as in data/eval/frozen_commit.txt, and it writes a report that cannot be repeated.
+    """
+    final_path, commit = data_dir / FINAL_REPORT, ""
+    if final:
+        commit = _frozen_commit(data_dir, final_path)
+    group = _group(final)
+    acts, gold_dir = load_corpus(corpus), _gold_dir(data_dir, group)
+    gold = _read_jsonl(gold_dir / "events.jsonl", ChangeEvent)
+    reviewed = _read_jsonl(gold_dir / "annotated_acts.jsonl", AnnotatedAct)
+    extracted: dict[str, tuple[list[ChangeEvent], int]] = {}
+    for act in acts:
+        if act.eval_group is group and (result := _parse_usable(data_dir, act)) is not None:
+            extraction = extract_changes(result, acts)
+            extracted[act.id] = (extraction.events, len(extraction.not_understood))
+    report = evaluate(group, acts, gold, reviewed, extracted)
+
+    if not final:
+        path = data_dir / "eval" / "development.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(report.as_json(), encoding="utf-8", newline="\n")
+        _print_report("DESARROLLO: no es el resultado final", report, path)
+        return
+    manifest = FetchConfig(data_dir=data_dir).manifest_path
+    problems = [f"{i} is not reviewed yet" for i in report.not_reviewed]
+    problems += [
+        f"{i} has no capture" for i in report.insufficient_coverage
+        if not usable_captures(manifest, i)
+    ]  # fmt: skip
+    if problems or not report.acts:
+        typer.echo(f"not measured; {', '.join(problems) or 'there are no test acts to measure'}")
+        raise typer.Exit(code=1)
+    write_final(final_path, report, commit, datetime.now(UTC))
+    _print_report(f"RESULTADO FINAL: reglas del commit {commit[:7]}", report, final_path)
+
+
+def _frozen_commit(data_dir: Path, final_path: Path) -> str:
+    """The commit of the frozen rules, if a final result can be measured now."""
+    frozen = data_dir / FROZEN_COMMIT
+    if final_path.exists():
+        problem = f"the final result was already measured: {final_path}"
+    elif not frozen.is_file():
+        problem = f"the rules are not frozen: {frozen} does not exist"
+    else:
+        commit = frozen.read_text(encoding="utf-8").strip()
+        try:
+            changed = changed_since(commit, Path.cwd())
+        except ValueError as error:
+            problem = str(error)
+        else:
+            if not changed:
+                return commit
+            problem = f"changed since the frozen commit: {', '.join(changed)}"
+    typer.echo(f"not measured; {problem}")
+    raise typer.Exit(code=1)
+
+
+def _read_jsonl[T: (ChangeEvent, AnnotatedAct)](path: Path, model: type[T]) -> list[T]:
+    if not path.is_file():
+        typer.echo(f"{path} does not exist; run `hrct sheet-convert` first")
+        raise typer.Exit(code=1)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [model.model_validate_json(line) for line in lines if line]
+
+
+def _print_report(title: str, report: Report, path: Path) -> None:
+    typer.echo(title)
+    typer.echo(f"  normas medidas: {len(report.acts)}")
+    for name, acts in (
+        ("sin revisar", report.not_reviewed),
+        ("cobertura insuficiente", report.insufficient_coverage),
+    ):
+        if acts:
+            typer.echo(f"  no cuentan, {name}: {', '.join(acts)}")
+    score = report.strict
+    typer.echo(
+        f"  aciertos {score.hits}, falsos positivos {score.false_positives}, "
+        f"omitidos {score.missed}"
+    )
+    for name, each in (
+        ("cambio completo", report.strict),
+        ("solo normas y efecto", report.acts_and_effect),
+    ):
+        typer.echo(f"  {name}: precisión {each.precision}, cobertura {each.recall}")
+    typer.echo(f"  no entendidos: {report.not_understood}")
+    typer.echo(f"  -> {path}")
 
 
 def _parse_usable(data_dir: Path, act: LegalAct) -> ParseResult | None:
