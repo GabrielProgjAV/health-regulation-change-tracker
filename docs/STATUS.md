@@ -40,22 +40,22 @@ M0 (Day 1 scaffolding) is complete.
 | Four failures found by an external review: act in the title, sha256 of the archived file, notes with two possible ends, pages without article anchors | PR #44 |
 | Annotation sheet: act without capture marked as reviewed, contradicting `Entidad`, formulas without result; what is read (guide) | PR #45 |
 | Rules-based extractor and `hrct extract` (#13) | PR #46 |
+| Metrics and `hrct evaluate` (#14) | PR #47 |
 
 ## In progress
 
 | Item | State |
 |---|---|
-| #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
+| #7 Close the corpus list, #8 Verify URLs by hand | 13 of 12-15 acts in `corpus.yaml` (3 are test acts), all with a URL verified by Gabriel |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Metrics and `hrct evaluate` (#14) | PR open |
+| Freeze and test acts (#12) | Parser and rules frozen at `c915798` (`data/eval/frozen_commit.txt`), 14 of 14 changes in "desarrollo" and no false positives, so there was no round of corrections. 3 test acts added after that and captured on 2026-12-31 (4 GET with robots.txt, no retries): 2 VALID, 1 INCOMPLETE (2806 de 2022), which does not count. Waiting for Gabriel to annotate them; the extractor has not run on them |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
 
 | Milestone | Issues |
 |---|---|
-| M2 Gold annotations | #10 Loader of the gold files · #11 Annotate by hand · #12 Freeze the evaluation set · Manual transcription of articles missing in the source (ADR 0004, no issue yet) |
-| M3 Rules extractor | #14 Evaluation metrics |
+| M2 Gold annotations | #10 Loader of the gold files · #11 Annotate by hand · #12 Final measurement · Manual transcription of articles missing in the source (ADR 0004, no issue yet) |
 | M5 Static site & demo | #17 Static site · #18 Demo without API key |
 | M6 Portfolio polish | #19 Portfolio polish |
 | M4 LLM extractor & comparison | #15 LLM-assisted extractor · #16 Compare extractors |
@@ -134,7 +134,8 @@ M0 (Day 1 scaffolding) is complete.
   2026, 2284 and 2335 de 2023 that are only a link or a reference. `hrct parse` warns about them.
 - **Parser based on 10 real pages**: long acts split in parts, spelled-out headings and other note
   wordings are unknown (see `TODO(real-html)` in `src/hrct/parse.py`).
-- **Corpus not closed** (#7): 10 of 12-15 acts, all with a verified URL.
+- **Small test set** (#12): only 2 acts can be measured, so the final result will say little by itself.
+- **Corpus not closed** (#7): 13 of 12-15 acts, all with a verified URL.
 - **No direct tests** for `corpus.py` and the `fetch` command (see docs/CODEMAP.md).
 - **Strict branch protection**: after each merge, other open PRs fall behind `main` and need
   "Update branch" before merging.
