@@ -260,15 +260,23 @@ def test_incomplete_act_never_shows_zero_changes_made(pages):
 
 def test_no_changes_warns_about_incomplete_acts(data, tmp_path, pages):
     warning = "Ojo: no pudimos confirmar que 1 norma del corpus esté completa"
-    assert warning in _card(pages, "cir-7-2098")
+    home = _text(pages["index.html"])
+    assert home.count(warning) == 1  # once, above the list
+    assert home.index(warning) < home.index("Circular 7 de 2098")
     page = pages["normas/cir-7-2098.html"]
     assert warning in _text(page)
     assert "Resolución 9000 de 2096" in _text(page.select_one(".notice"))
-    assert "Podría haber más cambios" in _card(pages, "res-9002-2097")  # it has changes
-    assert warning in _text(pages["normas/res-9002-2097.html"])
+    changed = _text(pages["normas/res-9002-2097.html"])  # it has changes
+    assert warning in changed
+    assert "Podría haber más cambios" in changed
     whole = [act.model_copy(update={"complete": True}) for act in data.acts]
     build_site(data.model_copy(update={"acts": whole}), tmp_path)
     assert "Ojo:" not in (tmp_path / "index.html").read_text(encoding="utf-8")
+
+
+def test_every_page_says_it_is_not_official(pages):
+    for page in pages.values():
+        assert "No es una página oficial del gobierno" in _text(page)
 
 
 def test_summary_is_shown_only_if_a_person_wrote_it(pages):
