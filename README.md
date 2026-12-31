@@ -78,8 +78,9 @@ may be missing.
 
 ## How I built it
 
-I used AI agents to write and review the code. I defined the scope, made the decisions and annotated the
-changes by hand. The rules of the extractor do not use AI.
+I designed and led this project: I set the scope, made the design decisions and annotated the legal changes by
+hand. I used AI coding assistants to write and review code under my direction, including a second model as an
+external reviewer. The extraction rules themselves use no AI.
 
 The agents worked under written [rules](CLAUDE.md): no legal content invented, no requests to real sites without my
 approval, and no access to my answers while the rules were being written.
