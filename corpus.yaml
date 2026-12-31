@@ -102,7 +102,36 @@ acts:
     url_to_verify: false
     eval_group: desarrollo
 
-  # TODO(gabriel): add the remaining 2-5 acts of the corpus here, one entry per act,
+  # Test acts (issue #12): only to measure, after the rules were frozen. Never tune anything
+  # with them, and never read what the extractor finds in them before they are annotated.
+  - id: co-minsalud-res-510-2022
+    act_type: RESOLUCION
+    number: "510"
+    year: 2022
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0510_2022.htm
+    url_to_verify: false
+    eval_group: prueba
+
+  - id: co-minsalud-res-2805-2022
+    act_type: RESOLUCION
+    number: "2805"
+    year: 2022
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2805_2022.htm
+    url_to_verify: false
+    eval_group: prueba
+
+  - id: co-minsalud-res-2806-2022
+    act_type: RESOLUCION
+    number: "2806"
+    year: 2022
+    issuer: Ministerio de Salud y Protección Social
+    source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2806_2022.htm
+    url_to_verify: false
+    eval_group: prueba
+
+  # TODO(gabriel): add the remaining 0-2 acts of the corpus here, one entry per act,
   # each with url_to_verify: true until its URL has been checked by hand.
   # Acts that are only *targets* of a change (e.g. repealed acts outside this list)
   # do not need an entry: events pointing to them are marked target_in_corpus: false.
