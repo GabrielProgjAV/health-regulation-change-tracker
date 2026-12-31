@@ -9,7 +9,7 @@ import typer
 
 from hrct.corpus import load_corpus
 from hrct.fetch import DiskCache, FetchConfig, Fetcher, FetchOutcome
-from hrct.manifest import valid_captures
+from hrct.manifest import usable_captures
 from hrct.models import (
     CHANGE_LABEL_DISPLAY_ES,
     Capture,
@@ -116,7 +116,7 @@ def parse_cmd(
     show: Annotated[int, typer.Option("--show", help="Print the first N blocks.")] = 0,
     verbose: VerboseOpt = False,
 ) -> None:
-    """Parse the last VALID capture of each act into blocks (data/blocks/<act_id>.jsonl).
+    """Parse the newest VALID capture of each act into blocks (data/blocks/<act_id>.jsonl).
 
     Every capture is validated again with the current rules; the status stored in the
     manifest is not trusted. An act without a usable capture gets no blocks, so no change
@@ -136,11 +136,11 @@ def parse_cmd(
     missing = 0
     for act in _select(load_corpus(corpus), only):
         out_path = out_dir / f"{act.id}.jsonl"
-        body, check = _usable_body(data_dir, valid_captures(manifest_path, act.id), act)
+        body, check = _usable_body(data_dir, usable_captures(manifest_path, act.id), act)
         if body is None:
             if check is None:
                 typer.echo(
-                    f"{act.id}: no valid capture available; run `hrct fetch --execute` first"
+                    f"{act.id}: no usable capture available; run `hrct fetch --execute` first"
                 )
             else:
                 label = ChangeLabel.INSUFFICIENT_COVERAGE
@@ -175,11 +175,17 @@ def _usable_body(
     Without one: (None, check of the newest capture), or (None, None) if there is no file.
     """
     newest: CaptureCheck | None = None
-    for capture in reversed(captures):
+    for i, capture in reversed(list(enumerate(captures))):
         body = _load_capture_body(data_dir, capture)
         if body is None:
             continue
-        check = validate_capture(body, capture.http_status, act=act)
+        previous_length = None
+        if capture.status is CaptureStatus.INCOMPLETE:  # maybe for being too short: compare again
+            older = [c for c in captures[:i] if c.status is CaptureStatus.VALID]
+            previous_length = older[-1].body_text_length if older else None
+        check = validate_capture(
+            body, capture.http_status, act=act, previous_body_text_length=previous_length
+        )
         if check.status is CaptureStatus.VALID:
             if newest is not None:
                 typer.echo(
@@ -213,7 +219,7 @@ def _print_summary(result: ParseResult, show: int) -> None:
     typer.echo(
         f"{result.act_id}: title={result.title!r} articles={result.article_count} "
         f"body_blocks={len(result.body_blocks)} note_blocks={len(result.note_blocks)} "
-        f"review_blocks={len(result.review_blocks)}"
+        f"review_blocks={len(result.review_blocks)} quoted_blocks={len(result.quoted_blocks)}"
     )
     for warning in result.warnings:
         typer.echo(f"  WARNING: {warning}")

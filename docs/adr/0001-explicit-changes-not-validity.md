@@ -1,7 +1,7 @@
 # ADR 0001: Track explicit changes, not "validity"
 
 - Status: accepted
-- Date: 2026-12-16
+- Date: 2026-12-16; amended 2026-12-24 (two separate facts per act)
 
 ## Context
 
@@ -30,6 +30,11 @@ its own text that it repeals / amends / replaces / adds to act B, unit Y.**
    - `EXPRESS_CHANGES_DETECTED` — cambios expresos detectados
    - `NO_EXPRESS_CHANGES_IN_CORPUS` — sin cambios expresos detectados en el corpus
    - `INSUFFICIENT_COVERAGE` — cobertura insuficiente
+
+   They are shown as **two separate facts**: the changes the act receives (first three labels) and
+   whether its own text is covered (the last one). An act can show both, e.g. an express repeal and
+   "cobertura insuficiente" (ADR 0004). `ChangeLabel` still mixes them; the model changes in M3, when
+   labels start being computed.
 3. Scope is explicit: `WHOLE_ACT`, `SPECIFIC_UNIT` or `UNRESOLVED`. **`UNRESOLVED` is never
    promoted to `WHOLE_ACT`.**
 4. Targets outside the corpus are kept and flagged `target_in_corpus = false` ("not covered").

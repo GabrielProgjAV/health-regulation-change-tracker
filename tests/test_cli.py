@@ -22,14 +22,14 @@ NO_START = GOOD.replace(b"rige a partir de su publicaci", b"se publica en la pub
 
 @pytest.fixture
 def workspace(tmp_path, fixture_act):
-    """Returns (record, run, blocks_path). Captures are always recorded as VALID."""
+    """Returns (record, run, blocks_path)."""
     corpus = tmp_path / "corpus.yaml"
     corpus.write_text(
         yaml.safe_dump({"acts": [fixture_act.model_dump(mode="json")]}), encoding="utf-8"
     )
     data = tmp_path / "data"
 
-    def record(body: bytes, day: int) -> None:
+    def record(body: bytes, day: int, status=CaptureStatus.VALID, length=None) -> None:
         raw_path = f"raw/{day}.html"
         (data / "raw").mkdir(parents=True, exist_ok=True)
         (data / raw_path).write_bytes(body)
@@ -41,7 +41,9 @@ def workspace(tmp_path, fixture_act):
                 captured_at=datetime(2099, 1, day, tzinfo=UTC),
                 http_status=200,
                 content_sha256=hashlib.sha256(body).hexdigest(),
-                status=CaptureStatus.VALID,
+                status=status,
+                reasons=[] if status is CaptureStatus.VALID else ["reason of that day"],
+                body_text_length=length,
                 raw_path=raw_path,
             ),
         )
@@ -104,4 +106,28 @@ def test_act_without_captures(workspace):
     _, run, _ = workspace
     result = run()
     assert result.exit_code == 1
-    assert "no valid capture available" in result.output
+    assert "no usable capture available" in result.output
+
+
+def test_capture_rejected_by_an_older_rule_is_used_if_it_passes_now(workspace):
+    record, run, blocks = workspace
+    record(GOOD, 1, CaptureStatus.INCOMPLETE)
+    result = run()
+    assert result.exit_code == 0, result.output
+    assert blocks.is_file()
+
+
+def test_capture_recorded_as_invalid_is_never_reconsidered(workspace):
+    record, run, blocks = workspace
+    record(GOOD, 1, CaptureStatus.INVALID)
+    result = run()
+    assert result.exit_code == 1
+    assert not blocks.exists()
+
+
+def test_too_short_capture_is_still_incomplete_when_validated_again(workspace):
+    record, run, _ = workspace
+    record(GOOD, 1, length=1_000_000)
+    record(GOOD, 2, CaptureStatus.INCOMPLETE)
+    result = run()
+    assert "newer capture is INCOMPLETE; using 2099-01-01" in result.output

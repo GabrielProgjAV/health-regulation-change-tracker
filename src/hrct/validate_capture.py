@@ -19,7 +19,8 @@ is usually the last article, so its absence suggests a cut page. This only looks
 it never says whether an act is in force (ADR 0001).
 
 Known limits: a page that drops its last articles is only INCOMPLETE if the act cites one of
-them; an act that quotes whole articles of another act may be rejected by mistake.
+them. Text quoted for another act (``Block.quoted``) says nothing about this one: its citations
+and its entry into force are ignored.
 
 TODO(real-html): collect the exact wording of real error / maintenance / blocking pages.
 """
@@ -218,7 +219,7 @@ def _missing_cited_articles(parsed: ParseResult) -> list[str]:
     if not last:
         return []
     missing: dict[int, str] = {}
-    for block in parsed.body_blocks:
+    for block in parsed.extraction_blocks:
         for citation in OWN_CITATION_RE.finditer(_QUOTED_RE.sub(" ", block.text_normalized)):
             for number in map(int, re.findall(r"\d+", citation["numbers"])):
                 if number > last:
@@ -231,7 +232,7 @@ def _missing_cited_articles(parsed: ParseResult) -> list[str]:
 
 def _missing_entry_into_force(parsed: ParseResult) -> tuple[str, ...]:
     articles: dict[str, list[str]] = {}
-    for block in parsed.body_blocks:
+    for block in parsed.extraction_blocks:
         if block.unit.article:
             text = _QUOTED_RE.sub(" ", block.text_normalized)
             articles.setdefault(block.unit.article, []).append(text)

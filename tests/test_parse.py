@@ -286,14 +286,13 @@ def _anchor(name, text):
     return f'<a class="bookmarkaj" name="{name}">{text}</a>'
 
 
-def test_quoted_heading_without_anchor_does_not_open_an_article():
+def test_unexpected_heading_without_anchor_is_reported():
     result = _page(
-        _anchor("1", "ARTÍCULO 1o.") + " Modifíquese el texto ficticio, el cual quedará así:",
-        "ARTÍCULO 5o. Texto citado ficticio.",
+        _anchor("1", "ARTÍCULO 1o.") + " Texto.",
+        "ARTÍCULO 5o. Texto ficticio.",
         _anchor("2", "ARTÍCULO 2o.") + " Texto.",
     )
     assert result.article_labels == ["1", "2"]
-    assert [b.unit.path() for b in result.blocks] == ["art-1", "art-1", "art-2"]
     assert result.heading_mismatches == ["heading of article 5 has no anchor (quoted text?)"]
 
 
@@ -304,3 +303,77 @@ def test_anchor_that_disagrees_with_the_heading_is_reported():
     assert result.article_labels == ["1", "2"]  # the anchor decides
     assert len(result.heading_mismatches) == 1
     assert "anchor '2'" in result.heading_mismatches[0]
+
+
+# ------------------------------------------------ new text for another act ("quedará así")
+
+INTRO = _anchor("1", "ARTÍCULO 1o.") + " Modifíquese el artículo 5, el cual quedará así:"
+LINK_5 = 'Artículo <a href="resolucion_ficticia_9002_2099.htm#5">5</a>.'
+LAST = _anchor("2", "ARTÍCULO 2o.") + " Texto propio."
+
+
+def _quoted_ids(result):
+    return [b.block_id.split("/", 1)[1] for b in result.quoted_blocks]
+
+
+@pytest.mark.parametrize(("start", "end"), [("“", "”."), ('"', '".'), ('"', '."')])
+def test_quotation_ends_at_its_closing_mark(start, end):
+    result = _page(
+        INTRO,
+        f"{start}{LINK_5} Texto citado.",
+        'a. Literal citado con un "término interno".',
+        f"PARÁGRAFO. Fin de la cita{end}",
+        "Texto propio del artículo primero.",
+        LAST,
+    )
+    assert _quoted_ids(result) == ["art-1/p-2", "art-1/lit-a/p-1", "art-1/par-unnumbered/p-1"]
+    target = result.quoted_blocks[0].quoted
+    assert (target.act, target.article) == ("res-9002-2099", "5")
+    assert all(b.quoted == target for b in result.quoted_blocks)
+    # Nothing is deleted, and own text after the quotation goes back to article 1.
+    assert result.body_blocks[4].block_id == "res-9001-2099/art-1/p-3"
+    assert result.body_blocks[4] in result.extraction_blocks
+    assert len(result.extraction_blocks) == 3
+    assert result.article_labels == ["1", "2"]
+
+
+def test_quotation_without_closing_mark_ends_at_the_next_own_article():
+    result = _page(INTRO, f"“{LINK_5} Texto citado.", "Más texto citado.", LAST)
+    assert _quoted_ids(result) == ["art-1/p-2", "art-1/p-3"]
+    assert result.body_blocks[-1].quoted is None
+
+
+def test_quotation_without_any_marks_is_still_marked():
+    result = _page(INTRO, f"{LINK_5} Texto citado.", "Más texto citado.", LAST)
+    assert _quoted_ids(result) == ["art-1/p-2", "art-1/p-3"]
+    assert result.heading_mismatches == []
+
+
+def test_two_quoted_articles_in_a_row_keep_their_own_target():
+    other = LINK_5.replace("5", "6")
+    result = _page(INTRO, f"“{LINK_5} Uno”.", f"“{other} Dos”.", "Texto propio.", LAST)
+    assert [b.quoted.article for b in result.quoted_blocks] == ["5", "6"]
+
+
+@pytest.mark.parametrize(
+    "heading",
+    ["Artículo 5.", 'Artículo <a href="resolucion_ficticia_9002_2099.htm#7">5</a>.'],
+)
+def test_target_act_is_not_guessed_when_the_link_does_not_confirm_it(heading):
+    result = _page(INTRO, f"“{heading} Texto citado”.", LAST)
+    target = result.quoted_blocks[0].quoted
+    assert (target.act, target.article) == (None, "5")
+    assert any("no link confirms" in w for w in result.warnings)
+
+
+def test_a_list_that_amends_nothing_is_not_a_quotation():
+    result = _page(
+        _anchor("1", "ARTÍCULO 1o.") + " El cronograma quedará así:", "a. Fase uno.", LAST
+    )
+    assert result.quoted_blocks == []
+
+
+def test_new_text_in_the_same_paragraph_as_its_introduction_is_reported():
+    result = _page(INTRO + f" “{LINK_5} Texto citado”.", LAST)
+    assert result.quoted_blocks == []
+    assert any("shares a paragraph" in w for w in result.warnings)

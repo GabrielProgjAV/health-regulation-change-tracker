@@ -1,6 +1,6 @@
 # ADR 0004: Acts that the source publishes incomplete
 
-- Status: accepted (how to label them is still open, see below)
+- Status: accepted
 - Date: 2026-12-24
 - Related: ADR 0001 (labels), ADR 0002 (evidence), issue #3
 
@@ -26,7 +26,8 @@ An act plays two roles:
    gap in 2275 must not hide it.
 4. **`hrct parse` validates every capture again** with the current rules. The status in
    `data/manifest.jsonl` is the one given at download time and is not trusted. It uses the newest
-   capture recorded as VALID that still passes. The manifest is a log and is not rewritten.
+   capture that passes today, also if it was recorded as INCOMPLETE under an older rule. Captures
+   recorded as INVALID are not reconsidered. The manifest is a log and is not rewritten.
 5. If no article deals with the act's own entry into force, the capture keeps its status but carries
    a **warning**, shown by `hrct parse` and `hrct fetch`: the last part may be missing. This looks for
    wording only; it says nothing about the act being in force (ADR 0001).
@@ -40,11 +41,13 @@ An act plays two roles:
 - **A second official source in HTML**: postponed. It needs its own robots.txt check and parser; worth
   it if several acts turn out to be incomplete.
 
-## Open question
+## Labels: two separate facts
 
-`ChangeLabel` is documented as one label per act (ADR 0001), so "derogatoria expresa detectada" and
-"cobertura insuficiente" cannot be shown together, as points 2 and 3 require. No label is computed
-yet, so nothing is hidden today. This has to be decided before labels are computed (M3) or shown (M5).
+Points 2 and 3 need "derogatoria expresa detectada" and "cobertura insuficiente" on the same act.
+Decided on 2026-12-24: they are two separate facts, the changes an act receives and the coverage of
+its own text, so neither hides the other (ADR 0001). The model changes in M3. Rejected: several
+labels per act (allows contradictions, such as "derogatoria" with "sin cambios") and one label with
+priority (hides that the act is incomplete).
 
 ## Consequences
 
