@@ -20,6 +20,7 @@ data/blocks/
 data/review.jsonl
 data/annotation/
 data/events/
+data/eval/development.json
 
 # OS / editors
 .DS_Store

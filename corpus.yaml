@@ -9,6 +9,7 @@
 #   source_url    page we capture (normograma)
 #   url_to_verify true until the URL has been opened and checked by hand.
 #                 `hrct fetch --execute` skips these unless --allow-unverified is given.
+#   eval_group    desarrollo: seen while writing the rules | prueba: only for the final result (#12)
 
 acts:
   - id: co-minsalud-res-2275-2023
@@ -18,6 +19,7 @@ acts:
     issuer: Ministerio de Salud y Protección Social
     source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2275_2023.htm
     url_to_verify: false
+    eval_group: desarrollo
 
   - id: co-minsalud-res-948-2026
     act_type: RESOLUCION
@@ -26,6 +28,7 @@ acts:
     issuer: Ministerio de Salud y Protección Social
     source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0948_2026.htm
     url_to_verify: false
+    eval_group: desarrollo
 
   - id: co-minsalud-res-558-2024
     act_type: RESOLUCION
@@ -34,6 +37,7 @@ acts:
     issuer: Ministerio de Salud y Protección Social
     source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0558_2024.htm
     url_to_verify: false
+    eval_group: desarrollo
 
   - id: co-minsalud-res-1884-2024
     act_type: RESOLUCION
@@ -42,6 +46,7 @@ acts:
     issuer: Ministerio de Salud y Protección Social
     source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_1884_2024.htm
     url_to_verify: false
+    eval_group: desarrollo
 
   - id: co-minsalud-res-2284-2023
     act_type: RESOLUCION
@@ -50,6 +55,7 @@ acts:
     issuer: Ministerio de Salud y Protección Social
     source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2284_2023.htm
     url_to_verify: false
+    eval_group: desarrollo
 
   - id: co-minsalud-res-627-2024
     act_type: RESOLUCION
@@ -58,6 +64,7 @@ acts:
     issuer: Ministerio de Salud y Protección Social
     source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0627_2024.htm
     url_to_verify: false
+    eval_group: desarrollo
 
   - id: co-minsalud-res-1885-2024
     act_type: RESOLUCION
@@ -66,6 +73,7 @@ acts:
     issuer: Ministerio de Salud y Protección Social
     source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_1885_2024.htm
     url_to_verify: false
+    eval_group: desarrollo
 
   - id: co-minsalud-res-2335-2023
     act_type: RESOLUCION
@@ -74,6 +82,7 @@ acts:
     issuer: Ministerio de Salud y Protección Social
     source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_2335_2023.htm
     url_to_verify: false
+    eval_group: desarrollo
 
   - id: co-minsalud-res-636-2024
     act_type: RESOLUCION
@@ -82,6 +91,7 @@ acts:
     issuer: Ministerio de Salud y Protección Social
     source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_0636_2024.htm
     url_to_verify: false
+    eval_group: desarrollo
 
   - id: co-minsalud-res-1886-2024
     act_type: RESOLUCION
@@ -90,6 +100,7 @@ acts:
     issuer: Ministerio de Salud y Protección Social
     source_url: https://normograma.supersalud.gov.co/compilacion/docs/resolucion_minsaludps_1886_2024.htm
     url_to_verify: false
+    eval_group: desarrollo
 
   # TODO(gabriel): add the remaining 2-5 acts of the corpus here, one entry per act,
   # each with url_to_verify: true until its URL has been checked by hand.

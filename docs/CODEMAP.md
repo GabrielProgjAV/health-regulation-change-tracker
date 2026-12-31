@@ -4,7 +4,7 @@ Read this first, then open only the files you need. Keep it in sync: every PR th
 or changes a public function or class updates this file.
 
 Dependency order (lower modules never import higher ones):
-`normalize` → `models` → `parse`, `text_check` → `validate_capture`, `review`, `sheet`, `extract_rules` → `manifest`, `corpus` → `fetch` → `cli`.
+`normalize` → `models` → `parse`, `text_check` → `validate_capture`, `review`, `sheet`, `extract_rules`, `evaluate` → `manifest`, `corpus` → `fetch` → `cli`.
 
 ---
 
@@ -177,6 +177,16 @@ Rules-based extractor (#13). Reads only `extraction_blocks` inside articles, sen
 
 Depends on: `models`, `parse`. Tests: `tests/test_extract_rules.py`.
 
+## `evaluate.py`
+Compares extracted events with the manual ones (#14). Development and test acts are never added up.
+- `evaluate(group, corpus, gold, reviewed, extracted)` — `Report` of one group of acts.
+- `Score` — `hits`, `false_positives`, `missed`, `precision`, `recall`.
+- `Report` — acts that count and that do not, strict score, score of acts and effect only, changes as ids.
+- `FROZEN_FILES`, `changed_since(commit, repo)` — code that decides the events, and what changed in it.
+- `write_final(path, report, commit, now)` — writes the final report; fails if there is one.
+
+Depends on: `models`, git. Tests: `tests/test_evaluate.py`.
+
 ## `cli.py`
 Typer CLI, entry point `hrct`.
 - `app` — the Typer application.
@@ -188,10 +198,13 @@ Typer CLI, entry point `hrct`.
   Changes to review go to `data/review.jsonl` (not with `--only`).
 - `extract` command (`extract(...)`) — rules-based events in `data/events/rules.jsonl`; orders that give no
   event in `rules_not_understood.jsonl`. Prints only totals.
-- `sheet-new` command (`sheet_new(...)`) — create the annotation sheet; `--sheet`, `--only`.
-- `sheet-convert` command (`sheet_convert(...)`) — sheet → `data/gold/*.jsonl`; `--sheet`, `--out`.
+- `evaluate` command (`evaluate_cmd(...)`) — development result in `data/eval/development.json`; with `--final`,
+  only the test acts, once, in `data/eval/final_report.json`. Needs `data/eval/frozen_commit.txt`.
+- `sheet-new` command (`sheet_new(...)`) — create the annotation sheet; `--sheet`, `--only`, `--test`.
+- `sheet-convert` command (`sheet_convert(...)`) — sheet → `data/gold/*.jsonl` (`gold/prueba/` with `--test`);
+  `--sheet`, `--out`.
 
-Depends on: `corpus`, `extract_rules`, `fetch`, `manifest`, `models`, `parse`, `review`, `sheet`,
+Depends on: `corpus`, `evaluate`, `extract_rules`, `fetch`, `manifest`, `models`, `parse`, `review`, `sheet`,
 `validate_capture`.
 Tests: `tests/test_cli.py` (all but `fetch`).
 
