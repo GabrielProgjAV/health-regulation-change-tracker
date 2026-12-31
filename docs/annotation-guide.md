@@ -1,7 +1,6 @@
 # Annotation guide (DRAFT)
 
-> Status: questions 1-6 decided by Gabriel on 2026-12-31 (#9). Only how the model names an annex is
-> still to be approved.
+> Status: questions 1-6 decided by Gabriel on 2026-12-31 (#9).
 
 This guide explains how to annotate `ChangeEvent`s **by hand** (`extractor: MANUAL`). The manual
 annotations become the gold set used to compare the rules-based extractor and the LLM-assisted
@@ -104,8 +103,8 @@ of 558/2024 and 1884/2024 must be checked before writing their ids.
 1. "Modifíquese el artículo 5, el cual quedará así: ...": **`MODIFICA`**, the literal verb, even if the
    whole text is replaced.
 2. Generic repeal clauses ("deroga las disposiciones que le sean contrarias"): **no event**.
-3. Changes to annexes: **the annex is the affected part** (`Una parte`, "anexo 1"). Annotate them now;
-   the converter keeps those rows as "not converted" until the model rule is approved.
+3. Changes to annexes: **the annex is the affected part** (`Una parte`, "anexo 1"). "Anexo 1" and
+   "anexo técnico 1" are the same annex (`annex-1`). Outside articles, nothing else can be a target.
 4. Deferred effect: `effective_date` **only for an exact date** in the text, not for a term such as "six
    months later".
 5. An act that changes itself: **out of scope**.

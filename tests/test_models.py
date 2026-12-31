@@ -194,3 +194,15 @@ def test_labels_never_claim_validity():
     texts = " ".join(CHANGE_LABEL_DISPLAY_ES.values()).lower()
     assert "vigente" not in texts
     assert set(CHANGE_LABEL_DISPLAY_ES) == set(ChangeLabel)
+
+
+@pytest.mark.parametrize("section", ["annex", "annex-1"])
+def test_change_event_accepts_an_annex_as_target(section):
+    event = _event(scope=Scope.SPECIFIC_UNIT, target_unit=UnitRef(section=section))
+    assert event.target_unit.path() == section
+
+
+@pytest.mark.parametrize("section", ["closing", "chapter-2", "annex-tecnico-1"])
+def test_change_event_rejects_other_sections_as_target(section):
+    with pytest.raises(ValidationError, match="only an annex"):
+        _event(scope=Scope.SPECIFIC_UNIT, target_unit=UnitRef(section=section))

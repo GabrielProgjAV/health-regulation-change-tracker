@@ -146,7 +146,6 @@ def test_reviewed_act_without_changes_is_recorded(path):
     [
         ({"Bloques de evidencia": QUOTED}, "inside marked text"),
         ({"Bloques de evidencia": "res-9001-2099/art-2/p-1"}, "inside marked text"),
-        ({"Alcance": "Una parte", "Parte afectada": "Anexo 1"}, "annex"),
         ({"Duda": "sí"}, "Duda"),
     ],
 )
@@ -207,13 +206,27 @@ def test_block_whose_text_changed_after_creating_the_sheet_is_a_problem(path):
         ("art 5", "art-5"),
         ("Artículo 5o, parágrafo 2, numeral 3.1, literal b", "art-5/par-2/num-3.1/lit-b"),
         ("literal ñ del artículo 7", "art-7/lit-nn"),
+        ("Anexo 1", "annex-1"),
+        ("anexo técnico 1", "annex-1"),
+        ("Anexo Técnico número 1o", "annex-1"),
+        ("Anexo Técnico No. 2", "annex-2"),
+        ("anexo", "annex"),
     ],
 )
 def test_affected_part(text, expected):
     assert read_part(text).path() == expected
 
 
-@pytest.mark.parametrize("text", ["5", "par 2", "art 3 y 5", "art 3, art 5", "capítulo 2"])
+@pytest.mark.parametrize(
+    "text", ["5", "par 2", "art 3 y 5", "art 3, art 5", "capítulo 2", "anexo 1 y 2"]
+)
 def test_affected_part_that_is_unclear_is_rejected(text):
     with pytest.raises(ValueError, match="Parte afectada"):
         read_part(text)
+
+
+def test_change_to_an_annex_becomes_an_event(path):
+    _fill(path, GOOD_ROW | {"Alcance": "Una parte", "Parte afectada": "Anexo técnico 1"})
+    out = _convert(path)
+    assert (out.problems, out.pending) == ([], [])
+    assert out.events[0].target_unit.path() == "annex-1"

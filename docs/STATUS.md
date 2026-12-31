@@ -42,7 +42,7 @@ M0 (Day 1 scaffolding) is complete.
 | #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
 | Annotation sheet and its converter (#10), answers of #9, rule for annexes | PR open |
-| P3: warnings for images and for annexes that are not on the page (#6) | PR open |
+| P3: warnings for images and for annexes that are not on the page (#6) | PR #40 |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
@@ -70,7 +70,8 @@ M0 (Day 1 scaffolding) is complete.
 - **Text quoted for another act** (ADR 0005): kept and marked, never read as the act's own.
 - **Images and annexes that are not on the page**: a warning, not INCOMPLETE, because the articles are
   complete.
-- **Annotation guide** (#9): questions 1, 2, 4, 5 and 6 decided, and 3 in principle.
+- **Annotation guide** (#9): the six questions are decided. Outside articles only an annex can be
+  the target of a change.
 - **Gold set format** (#10): a spreadsheet converted into JSONL. The sheet is never committed.
 - **Test set** (#12): the current 10 acts are for development. 2 or 3 new ones only for measuring: their
   content is not shown and no extractor is adjusted with them.
@@ -80,7 +81,7 @@ M0 (Day 1 scaffolding) is complete.
 
 1. **Can hand-transcribed text of missing articles be committed to the repo?** (ADR 0004, M2)
 2. **Corpus list of 12-15 acts** (#7).
-3. **How the model names an annex** (#9, question 3): smallest change proposed, waiting for approval.
+3. **How to measure lost text** (see Risks): proposed, waiting for approval.
 4. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
    or drop.
 

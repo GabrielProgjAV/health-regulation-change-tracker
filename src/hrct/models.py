@@ -264,6 +264,10 @@ class Extractor(StrEnum):
     MANUAL = "MANUAL"
 
 
+# Section of an annex as the target of a change: "annex-1", or "annex" if it has no number.
+ANNEX_SECTION_RE = re.compile(r"^annex(-[0-9a-z]+)?$")
+
+
 class ChangeEvent(_Frozen):
     """An explicit change that ``source`` makes to ``target``, backed by evidence blocks.
 
@@ -291,6 +295,9 @@ class ChangeEvent(_Frozen):
             raise ValueError("scope SPECIFIC_UNIT requires a non-empty target_unit")
         if self.scope is Scope.WHOLE_ACT and self.target_unit is not None:
             raise ValueError("scope WHOLE_ACT must not carry a target_unit")
+        section = self.target_unit.section if self.target_unit else None
+        if section and not ANNEX_SECTION_RE.match(section):
+            raise ValueError(f"outside articles only an annex can be changed, not {section!r}")
         prefix = short_act_id(self.source_act_id) + "/"
         foreign = [b for b in self.evidence_block_ids if not b.startswith(prefix)]
         if foreign:

@@ -88,7 +88,10 @@ _ACT_NAME_RE = re.compile(
 _PART_RE = re.compile(
     r"(?P<level>articulo|art|paragrafo|par|numeral|num|literal|lit)\.?\s+(?P<label>[0-9a-zñ.]+)"
 )
-_ANNEX_RE = re.compile(r"^anexo\b")
+# "anexo 1", "anexo técnico 1" and "anexo técnico número 1" are the same annex
+_ANNEX_RE = re.compile(
+    r"^anexo(?:\s+tecnico)?(?:\s+(?:numero|no\.?))?(?:\s+(?P<label>\d+|[a-z]|[ivx]+))?\.?$"
+)
 _LEVELS = {"art": "article", "par": "paragraph", "num": "numeral", "lit": "literal"}
 _HEADER_FILL = PatternFill("solid", fgColor="1F3864")
 _BAND_FILL = PatternFill("solid", fgColor="D9E1F2")
@@ -373,8 +376,6 @@ class _ChangeReader:
         part = _plain(row["Parte afectada"])
         if marked:
             return None, "change inside marked text: to review, not evaluated (guide, answer 6)"
-        if _ANNEX_RE.match(part):
-            return None, "annex: waits for the decision on how to name it"
         if scope is Scope.SPECIFIC_UNIT and not part:
             raise ValueError("'Alcance' is 'Una parte' but 'Parte afectada' is empty")
         if scope is Scope.WHOLE_ACT and part:
@@ -422,8 +423,10 @@ class _ChangeReader:
 
 
 def read_part(text: str) -> UnitRef:
-    """``"art 5 par 2 lit b"`` -> unit of an article. One part per row."""
+    """``"art 5 par 2 lit b"`` or ``"anexo 1"`` -> the affected unit. One part per row."""
     plain = re.sub(r"(?<=\d)(?:[º°]|o\b)", "", _plain(text))  # "5o" is 5
+    if annex := _ANNEX_RE.match(plain):
+        return UnitRef(section=f"annex-{annex['label']}" if annex["label"] else "annex")
     levels: dict[str, str] = {}
     for match in _PART_RE.finditer(plain):
         level = _LEVELS[match["level"][:3]]
@@ -433,7 +436,9 @@ def read_part(text: str) -> UnitRef:
         levels[level] = "unnumbered" if label == "unico" else label
     rest = re.sub(r"[\s,;.]+|\bdel?\b|\bla\b", "", _PART_RE.sub("", plain))
     if "article" not in levels or rest:
-        raise ValueError(f"'Parte afectada' {text!r} must read like 'art 5 par 2 num 1 lit b'")
+        raise ValueError(
+            f"'Parte afectada' {text!r} must read like 'art 5 par 2 num 1 lit b' or 'anexo 1'"
+        )
     return UnitRef(**levels)
 
 

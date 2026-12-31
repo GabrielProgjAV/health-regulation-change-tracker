@@ -50,7 +50,7 @@ Pydantic v2 domain models and enums; validation rules for acts, captures, blocks
 - `ReviewStatus` — enum `CANDIDATE | ACCEPTED | REJECTED`.
 - `Extractor` — enum `RULES | LLM | MANUAL`.
 - `ChangeEvent` — an explicit change; `SPECIFIC_UNIT` needs a non-empty `target_unit`,
-  `WHOLE_ACT` forbids it, evidence must be BODY blocks of the source act.
+  `WHOLE_ACT` forbids it, a target outside articles must be an annex (`ANNEX_SECTION_RE`), evidence must be BODY blocks of the source act.
 - `AnnotatedAct` — an act a person read completely (`reviewed_on`, `minutes`).
 - `EvidenceOrigin` — enum `QUOTED | TEXT_FROM_ANOTHER_ACT`.
 - `ReviewEvidence`, `ReviewItem` — an article that mentions a change in marked text, with the evidence
