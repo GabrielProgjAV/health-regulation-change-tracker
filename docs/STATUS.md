@@ -11,10 +11,11 @@ changes: **M1 → M2 → M3 → M5 → M6 → M4**.
 
 ## Current milestone
 
-**M1 — Real HTML & corpus.** Goal: inspect real normogram pages (with Gabriel's confirmation),
-adapt the parser to the real HTML, and close the 12-15 act corpus.
+**Demo published; M4 is next** (LLM extractor & comparison, #15 and #16).
 
-M0 (Day 1 scaffolding) is complete.
+**M4 needs new acts to measure.** The answers of the current test acts (510, 2805 and 1036 de 2022) are already
+known and published on the site, so they cannot give a fair result again. New acts have to be chosen,
+kept unseen and annotated by hand before measuring.
 
 ## Done
 
@@ -45,31 +46,30 @@ M0 (Day 1 scaffolding) is complete.
 | **Final measurement** (#12), run once on 2026-12-31 with the rules of `c915798`: 9 of 9 changes in 3 acts, no false positives, 0 not understood. Small sample. Report: `data/eval/final_report.json` | PR #53 |
 | Workflow that publishes the site by hand (#18) | PR #52 |
 | New design of the site (#17) | PR #56 |
-| **Demo published** on 2026-12-31 (#18): https://gabrielprogjav.github.io/health-regulation-change-tracker/ | "Publish site", run by hand from `main` |
+| **Demo published** on 2026-12-31 (#18): https://gabrielprogjav.github.io/health-regulation-change-tracker/. 14 acts and 34 changes: 23 annotated by Gabriel and 11 from the PDF of 2275 de 2023 | "Publish site", run by hand from `main` |
+| README with the demo, results and limits (part of #19) | PR #57 |
+| Issues closed after the demo: #3, #4, #5, #6, #8, #10, #11, #17, #18 | The PRs are in a comment on each issue |
 
 ## In progress
 
-| Item | State |
+| Item | What is missing |
 |---|---|
-| #7 Close the corpus list, #8 Verify URLs by hand | 14 of 12-15 acts in `corpus.yaml` (4 are test acts), all with a URL verified by Gabriel |
-| #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Static site (#17) | Code merged (PR #49) and summaries by Gabriel (PR #51). `data/site.json` (PR #54): 14 acts and 34 changes: 23 reviewed by Gabriel in the two sheets and 11 taken from the PDF of 2275 de 2023 (PR #55). New design (PR #56). Published |
-| Publication (#18) | Published on 2026-12-31. A change in `main` is not online until "Publish site" is run again |
-| #4 Long acts split in parts | Not seen yet |
+| #7 Close the corpus list | 14 of 12-15 acts. The reason why each act is in scope, and Gabriel's decision to close the list |
+| #12 Freeze the evaluation set | The hashes of the captures are not in the repository: `data/manifest.jsonl` is not committed yet, by decision, and it is not decided if `data/gold/` will be. The freeze procedure is not written as a guide |
+| #19 Portfolio polish | Architecture diagram, test coverage report and lessons learned. The README is done |
 
 ## Pending
 
 | Milestone | Issues |
 |---|---|
-| M2 Gold annotations | #10 Loader of the gold files · #11 Annotate by hand |
-| M5 Static site & demo | #17 Static site · #18 Demo without API key |
-| M6 Portfolio polish | #19 Portfolio polish |
 | M4 LLM extractor & comparison | #15 LLM-assisted extractor · #16 Compare extractors |
+| After the demo | #43 Known gaps of the parser, the CLI and the rules extractor |
 
 ## Decisions made
 
 - **Site published on GitHub Pages** (#18, milestone M5): workflow `pages.yml`, run only by hand, from `main`
   and from `data/site.json`, without secrets. It stops if that file is missing or fictional. First run: 2026-12-31.
+  A change in `main` is not online until it is run again.
 - **robots.txt policy** (ADR 0003), including redirects: up to 5, same server only, never from
   `https` down to `http`.
 - **Unrecognised `<...>` text** (ADR 0002): set apart as `NEEDS_REVIEW`, never `BODY` or evidence.
@@ -117,7 +117,7 @@ M0 (Day 1 scaffolding) is complete.
 
 ## Decisions pending (need Gabriel)
 
-1. **Corpus list of 12-15 acts** (#7).
+1. **Corpus list of 12-15 acts** (#7). There is room for only one more act, and M4 needs new ones to measure.
 2. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
    or drop.
 
