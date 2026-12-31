@@ -38,6 +38,7 @@ M0 (Day 1 scaffolding) is complete.
 | Annotation sheet and its converter (part of #10), answers of #9, rule for annexes | PR #41 |
 | Exact text check: page against blocks | PR #42 |
 | Four failures found by an external review: act in the title, sha256 of the archived file, notes with two possible ends, pages without article anchors | PR #44 |
+| Annotation sheet: act without capture marked as reviewed, contradicting `Entidad`, formulas without result; what is read (guide) | PR #45 |
 
 ## In progress
 
@@ -45,7 +46,7 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Annotation sheet: act without capture marked as reviewed, contradicting `Entidad`, formulas without result; what is read (guide) | PR open |
+| Rules-based extractor and `hrct extract` (#13) | PR open |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
@@ -53,7 +54,7 @@ M0 (Day 1 scaffolding) is complete.
 | Milestone | Issues |
 |---|---|
 | M2 Gold annotations | #10 Loader of the gold files · #11 Annotate by hand · #12 Freeze the evaluation set · Manual transcription of articles missing in the source (ADR 0004, no issue yet) |
-| M3 Rules extractor | #13 Rules-based extractor · #14 Evaluation metrics |
+| M3 Rules extractor | #14 Evaluation metrics |
 | M5 Static site & demo | #17 Static site · #18 Demo without API key |
 | M6 Portfolio polish | #19 Portfolio polish |
 | M4 LLM extractor & comparison | #15 LLM-assisted extractor · #16 Compare extractors |
@@ -79,6 +80,10 @@ M0 (Day 1 scaffolding) is complete.
   INCOMPLETE, without tolerance: a repeal can be a paragraph of 150 characters.
 - **What is annotated** (#11): only the articles, in blocks that are not marked. Same scope as the rules
   extractor. Metrics on the first 10 acts are shown as "desarrollo", never as the final result.
+- **Rules extractor** (#13): only orders in unmarked blocks of the articles. A change repeated in two
+  articles is one event. An order that names no concrete act gives no event and is listed apart. To
+  compare with the gold set, acts are matched by type, number and year, and the article where the change
+  is written does not count.
 - **Gold set format** (#10): a spreadsheet converted into JSONL. The sheet is never committed.
 - **Test set** (#12): the current 10 acts are for development. 2 or 3 new ones only for measuring: their
   content is not shown and no extractor is adjusted with them.

@@ -4,7 +4,7 @@ Read this first, then open only the files you need. Keep it in sync: every PR th
 or changes a public function or class updates this file.
 
 Dependency order (lower modules never import higher ones):
-`normalize` → `models` → `parse`, `text_check` → `validate_capture`, `review`, `sheet` → `manifest`, `corpus` → `fetch` → `cli`.
+`normalize` → `models` → `parse`, `text_check` → `validate_capture`, `review`, `sheet`, `extract_rules` → `manifest`, `corpus` → `fetch` → `cli`.
 
 ---
 
@@ -167,6 +167,16 @@ last VALID body, manifest and raw archive.
 Depends on: `hrct.__version__`, `manifest`, `models`, `validate_capture`.
 Tests: `tests/test_fetch.py` (`RateLimiter` and `DiskCache` through `Fetcher`).
 
+## `extract_rules.py`
+Rules-based extractor (#13). Reads only `extraction_blocks` inside articles, sentence by sentence.
+- `extract_changes(result, corpus)` — `Extraction` of one act. The same change in two articles is one
+  event with both blocks; an unclear part is UNRESOLVED, never the whole act.
+- `Extraction` — `events` (CANDIDATE, `extractor: RULES`) and `not_understood`.
+- `NotUnderstood` — `block_id`, `reason`, `text`: an order that gives no event ("y sus modificatorias").
+- `UNKNOWN_ISSUER` — "unknown", issuer of acts outside the corpus.
+
+Depends on: `models`, `parse`. Tests: `tests/test_extract_rules.py`.
+
 ## `cli.py`
 Typer CLI, entry point `hrct`.
 - `app` — the Typer application.
@@ -176,10 +186,12 @@ Typer CLI, entry point `hrct`.
   of each act; otherwise "cobertura insuficiente" and no blocks. Output in
   `data/blocks/<act_id>.jsonl`, or a local file with `--html` + `--act-id` (`--show N`).
   Changes to review go to `data/review.jsonl` (not with `--only`).
+- `extract` command (`extract(...)`) — rules-based events in `data/events/rules.jsonl`; orders that give no
+  event in `rules_not_understood.jsonl`. Prints only totals.
 - `sheet-new` command (`sheet_new(...)`) — create the annotation sheet; `--sheet`, `--only`.
 - `sheet-convert` command (`sheet_convert(...)`) — sheet → `data/gold/*.jsonl`; `--sheet`, `--out`.
 
-Depends on: `corpus`, `fetch`, `manifest`, `models`, `parse`, `review`, `sheet`,
+Depends on: `corpus`, `extract_rules`, `fetch`, `manifest`, `models`, `parse`, `review`, `sheet`,
 `validate_capture`.
 Tests: `tests/test_cli.py` (all but `fetch`).
 
