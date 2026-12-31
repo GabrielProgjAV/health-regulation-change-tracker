@@ -34,6 +34,7 @@ M0 (Day 1 scaffolding) is complete.
 | P1: text quoted for another act (part of #6, ADR 0005) | PR #36 |
 | P2: text given by another act (part of #5, ADR 0002) and list of changes to review (ADR 0005) | PR #38 |
 | Bug: text lost on Windows after bytes that are not UTF-8 (Res. 1884 de 2024: 116 of 282 BODY blocks); CI also on Windows | PR #39 |
+| P3: warnings for images and for annexes that are not on the page (part of #6) | PR #40 |
 
 ## In progress
 
@@ -41,14 +42,14 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| P3: warnings for images and for annexes that are not on the page (#6) | PR open |
+| Annotation sheet and its converter (#10), answers of #9, rule for annexes | PR open |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
 
 | Milestone | Issues |
 |---|---|
-| M2 Gold annotations | #9 Annotation guide open questions · #10 Gold set format · #11 Annotate by hand · #12 Freeze the evaluation set · Manual transcription of articles missing in the source (ADR 0004, no issue yet) |
+| M2 Gold annotations | #10 Loader of the gold files · #11 Annotate by hand · #12 Freeze the evaluation set · Manual transcription of articles missing in the source (ADR 0004, no issue yet) |
 | M3 Rules extractor | #13 Rules-based extractor · #14 Evaluation metrics |
 | M5 Static site & demo | #17 Static site · #18 Demo without API key |
 | M6 Portfolio polish | #19 Portfolio polish |
@@ -69,14 +70,18 @@ M0 (Day 1 scaffolding) is complete.
 - **Text quoted for another act** (ADR 0005): kept and marked, never read as the act's own.
 - **Images and annexes that are not on the page**: a warning, not INCOMPLETE, because the articles are
   complete.
+- **Annotation guide** (#9): the six questions are decided. Outside articles only an annex can be
+  the target of a change.
+- **Gold set format** (#10): a spreadsheet converted into JSONL. The sheet is never committed.
+- **Test set** (#12): the current 10 acts are for development. 2 or 3 new ones only for measuring: their
+  content is not shown and no extractor is adjusted with them.
 - **Note boxes filled by JavaScript** (`.js` files): not downloaded for now.
 
 ## Decisions pending (need Gabriel)
 
 1. **Can hand-transcribed text of missing articles be committed to the repo?** (ADR 0004, M2)
 2. **Corpus list of 12-15 acts** (#7).
-3. **Annotation guide open questions** (#9): MODIFICA vs SUSTITUYE for "quedará así", generic
-   repeal clauses, annexes, deferred dates, self-changes, changes inside quoted text.
+3. **How to measure lost text** (see Risks): proposed, waiting for approval.
 4. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
    or drop.
 
@@ -102,8 +107,8 @@ M0 (Day 1 scaffolding) is complete.
 - **Note boxes are empty in the HTML**: the text before an amendment may be there, but we cannot see it.
 - **Quoted text without a closing mark** (Res. 1885 and 1886 de 2024): own text placed after it would be
   marked as quoted too (ADR 0005).
-- **Repeals not credited yet**: those of article 20 of Res. 2335 de 2023 are in the review list until
-  question 6 of the annotation guide is decided (#9). The demo cannot show them as events before that.
+- **Repeals not credited to any act**: those of article 20 of Res. 2335 de 2023 stay in the review list and
+  are not evaluated (guide, answer 6). The demo cannot show them as events.
 - **Content we do not have**: 10 images in the annex of Res. 1886 de 2024, and 7 annexes of Res. 948 de
   2026, 2284 and 2335 de 2023 that are only a link or a reference. `hrct parse` warns about them.
 - **Parser based on 10 real pages**: long acts split in parts, spelled-out headings and other note

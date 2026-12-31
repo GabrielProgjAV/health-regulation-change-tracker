@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 
 import pytest
 import yaml
+from openpyxl import load_workbook
 from typer.testing import CliRunner
 
 from hrct.cli import app
@@ -145,3 +146,39 @@ def test_quoted_repeal_is_shown_and_written_for_review(workspace):
     assert "TO REVIEW: 1 article(s)" in result.output
     review = blocks.parent.parent / "review.jsonl"
     assert "QUOTED" in review.read_text(encoding="utf-8")
+
+
+def test_sheet_round_trip_writes_the_gold_files(workspace, tmp_path):
+    record, _, blocks = workspace
+    record(GOOD, 1)
+    data, sheet = blocks.parent.parent, tmp_path / "sheet.xlsx"
+    options = ["--corpus", str(tmp_path / "corpus.yaml"), "--data-dir", str(data)]
+    options += ["--sheet", str(sheet)]
+
+    created = CliRunner().invoke(app, ["sheet-new", *options])
+    assert created.exit_code == 0, created.output
+    assert CliRunner().invoke(app, ["sheet-new", *options]).exit_code == 1  # not overwritten
+
+    book = load_workbook(sheet)
+    book["Control"]["D2"] = "sí"
+    book.save(sheet)
+    converted = CliRunner().invoke(app, ["sheet-convert", *options])
+    assert converted.exit_code == 0, converted.output
+    assert (data / "gold" / "events.jsonl").read_text(encoding="utf-8") == ""
+    assert "9001" in (data / "gold" / "annotated_acts.jsonl").read_text(encoding="utf-8")
+
+
+def test_sheet_with_a_problem_writes_nothing(workspace, tmp_path):
+    record, _, blocks = workspace
+    record(GOOD, 1)
+    data, sheet = blocks.parent.parent, tmp_path / "sheet.xlsx"
+    options = ["--corpus", str(tmp_path / "corpus.yaml"), "--data-dir", str(data)]
+    options += ["--sheet", str(sheet)]
+    CliRunner().invoke(app, ["sheet-new", *options])
+    book = load_workbook(sheet)
+    book["Cambios"]["C2"] = "Deroga"
+    book.save(sheet)
+    result = CliRunner().invoke(app, ["sheet-convert", *options])
+    assert result.exit_code == 1
+    assert "PROBLEM        Cambios row 2: empty" in result.output
+    assert not (data / "gold").exists()
