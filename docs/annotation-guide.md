@@ -19,12 +19,24 @@ extractor.
      in the corpus.
    - `Parte afectada`: like "art 5 par 2 num 1 lit b", "art 5 par único" or "anexo 1".
    - `Duda`: "sí" leaves the row out until the doubt is solved.
-4. **Control**: mark `Revisada` with "sí" when an act is completely read, also if it changes nothing.
+4. **Control**: mark `Revisada` with "sí" when its articles are completely read, also if it changes nothing.
    Rows of an act that is not marked are not converted.
 5. `uv run hrct sheet-convert` writes `data/gold/events.jsonl` and `data/gold/annotated_acts.jsonl`. With any
    problem it lists the rows to fix and writes nothing.
 
-An act without a complete capture is listed in Control as "no se anota" (ADR 0004).
+An act without a complete capture is listed in Control as "no se anota" (ADR 0004). Marking it as
+"Revisada" is an error.
+
+`sheet-convert` also stops at a formula whose result is not saved in the file. It warns if `Entidad`
+contradicts the act of the corpus with the same type, number and year.
+
+## What is read
+
+- **Only the articles, in blocks that are not marked.** The preamble, the annexes, chapter headings and
+  the closing are out of scope, and so is text quoted or given by another act. The rules extractor reads
+  exactly the same blocks.
+- `Revisada: sí` therefore means "all the articles of this act are read", not its annexes.
+- An annex can still be the **affected part** of a change that an article orders.
 
 ## Development and test acts (#12)
 
@@ -32,11 +44,14 @@ An act without a complete capture is listed in Control as "no se anota" (ADR 000
   building the parser, and one of them is the worked example below.
 - 2 or 3 **new acts are kept only for measuring**. Their content is not shown or discussed, and no
   extractor or rule is adjusted with them.
+- Metrics on the first 10 acts are always shown as **"desarrollo"**, never as the final result. The
+  final result comes only from the new acts.
+- `data/annotation/` and `data/gold/` are not read by anyone who develops an extractor.
 
 ## Golden rules
 
 1. **Annotate only what the source text says explicitly.** No inference, no outside knowledge.
-2. **Read only `BODY` blocks.** Editorial notes of the normogram (`EDITORIAL_NOTE`, `NEEDS_REVIEW`) are never
+2. **Read only `BODY` blocks of the articles** (see "What is read"). Editorial notes of the normogram (`EDITORIAL_NOTE`, `NEEDS_REVIEW`) are never
    evidence. You may look at them afterwards, to double-check you did not miss something.
 3. **If you doubt, use `UNRESOLVED`.** An uncertain scope is never recorded as `WHOLE_ACT`.
 4. **One event per affected unit.** "Repeals articles 3 and 5 of act B" is two events.

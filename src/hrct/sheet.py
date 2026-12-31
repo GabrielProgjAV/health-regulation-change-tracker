@@ -105,6 +105,7 @@ class SheetConversion:
     reviewed: list[AnnotatedAct] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)  # to fix; nothing is written
     pending: list[str] = field(default_factory=list)  # left out on purpose, with the reason
+    warnings: list[str] = field(default_factory=list)  # converted, but worth a second look
 
 
 def act_name(act: LegalAct) -> str:
@@ -273,14 +274,16 @@ def convert_sheet(
             rows[tab] = _read_rows(book[tab])
     if out.problems:
         return out
+    out.problems += _formulas_without_result(path, book)
 
+    results = list(results)
     names = {_plain(act_name(act)): act for act in corpus}
     reader = _ChangeReader(
         names=names,
         blocks={b.block_id: b for r in results for b in r.body_blocks},
         shown={row["ID del bloque"]: row["Texto"] for _, row in rows[READING]},
     )
-    done = _read_control(rows[CONTROL], names, out)
+    done = _read_control(rows[CONTROL], names, {r.act_id for r in results}, out)
     seen: dict[tuple, int] = {}
     for number, row in rows[CHANGES]:
         where = f"{CHANGES} row {number}"
@@ -301,6 +304,8 @@ def convert_sheet(
             out.problems.append(f"{where}: same change as row {seen[key]}")
             continue
         seen[key] = number
+        if warning := reader.entity_warning(row, event):
+            out.warnings.append(f"{where}: {warning}")
         if event.source_act_id not in done:
             out.pending.append(f"{where}: its act is not marked as 'Revisada' in {CONTROL}")
             continue
@@ -318,8 +323,26 @@ def _read_rows(sheet: Worksheet) -> list[tuple[int, dict[str, Any]]]:
     return rows
 
 
+def _formulas_without_result(path: Path, values: Workbook) -> list[str]:
+    """Formulas whose result is not saved in the file: they would be read as empty cells."""
+    problems = []
+    with_formulas = load_workbook(path)
+    for tab in (CHANGES, CONTROL):
+        for cells in with_formulas[tab].iter_rows(min_row=2):
+            problems += [
+                f"{tab} row {cell.row}: {with_formulas[tab].cell(1, cell.column).value!r} is a "
+                "formula without a saved result; write the value"
+                for cell in cells
+                if cell.data_type == "f" and values[tab][cell.coordinate].value is None
+            ]
+    return problems
+
+
 def _read_control(
-    rows: list[tuple[int, dict[str, Any]]], names: dict[str, LegalAct], out: SheetConversion
+    rows: list[tuple[int, dict[str, Any]]],
+    names: dict[str, LegalAct],
+    usable: set[str],
+    out: SheetConversion,
 ) -> set[str]:
     done: set[str] = set()
     for number, row in rows:
@@ -327,6 +350,10 @@ def _read_control(
         act = names.get(_plain(row["Norma"]))
         if act is None:
             out.problems.append(f"{where}: {row['Norma']!r} is not in the corpus")
+        elif _plain(row["Revisada"]) == "si" and act.id not in usable:
+            out.problems.append(
+                f"{where}: 'Revisada' cannot be 'sí': {act_name(act)} has no usable capture"
+            )
         elif _plain(row["Revisada"]) == "si":
             try:
                 reviewed = AnnotatedAct(
@@ -405,6 +432,19 @@ class _ChangeReader:
             raise ValueError(f"block {block_id!r} has changed since the sheet was created")
         return block
 
+    def entity_warning(self, row: dict[str, Any], event: ChangeEvent) -> str | None:
+        """'Entidad' is not needed for an act of the corpus, but it must not contradict it."""
+        written = _entity(row["Entidad"])
+        if not written or not event.target_in_corpus:
+            return None
+        act = next(a for a in self.names.values() if a.id == event.target_act_id)
+        if written in (act.id.split("-")[1], _entity(act.issuer)):
+            return None
+        return (
+            f"'Entidad' says {row['Entidad']!r}, but {act_name(act)} of the corpus is from "
+            f"{act.issuer}; converted as the act of the corpus"
+        )
+
     def _target(self, row: dict[str, Any]) -> tuple[str, bool]:
         name = _plain(row["Norma afectada"])
         if name in self.names:
@@ -415,7 +455,7 @@ class _ChangeReader:
         normal = f"{match['type']} {match['number']} de {match['year']}"  # without leading zeros
         if normal in self.names:
             return self.names[normal].id, True
-        issuer = re.sub(r"[^a-z0-9]", "", _plain(row["Entidad"]))
+        issuer = _entity(row["Entidad"])
         if not issuer:
             raise ValueError("'Entidad' is needed: the affected act is not in the corpus")
         slug = ACT_TYPE_SLUG[ActType(match["type"].upper())]
@@ -440,6 +480,10 @@ def read_part(text: str) -> UnitRef:
             f"'Parte afectada' {text!r} must read like 'art 5 par 2 num 1 lit b' or 'anexo 1'"
         )
     return UnitRef(**levels)
+
+
+def _entity(value: Any) -> str:
+    return re.sub(r"[^a-z0-9]", "", _plain(value))
 
 
 def _pick(options: dict[str, Any], row: dict[str, Any], column: str) -> Any:

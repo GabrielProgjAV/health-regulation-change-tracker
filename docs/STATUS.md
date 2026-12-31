@@ -37,6 +37,7 @@ M0 (Day 1 scaffolding) is complete.
 | P3: warnings for images and for annexes that are not on the page (part of #6) | PR #40 |
 | Annotation sheet and its converter (part of #10), answers of #9, rule for annexes | PR #41 |
 | Exact text check: page against blocks | PR #42 |
+| Four failures found by an external review: act in the title, sha256 of the archived file, notes with two possible ends, pages without article anchors | PR #44 |
 
 ## In progress
 
@@ -44,7 +45,7 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 10 of 12-15 acts in `corpus.yaml`, all with a URL verified by Gabriel. Both stay open for the last 2-5 acts |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Four failures found by an external review: act in the title, sha256 of the archived file, notes with two possible ends, pages without article anchors | PR open |
+| Annotation sheet: act without capture marked as reviewed, contradicting `Entidad`, formulas without result; what is read (guide) | PR open |
 | #4 Long acts split in parts | Not seen yet |
 
 ## Pending
@@ -76,6 +77,8 @@ M0 (Day 1 scaffolding) is complete.
   the target of a change.
 - **Lost text**: a second reader compares the text of the page with all the blocks. Any difference is
   INCOMPLETE, without tolerance: a repeal can be a paragraph of 150 characters.
+- **What is annotated** (#11): only the articles, in blocks that are not marked. Same scope as the rules
+  extractor. Metrics on the first 10 acts are shown as "desarrollo", never as the final result.
 - **Gold set format** (#10): a spreadsheet converted into JSONL. The sheet is never committed.
 - **Test set** (#12): the current 10 acts are for development. 2 or 3 new ones only for measuring: their
   content is not shown and no extractor is adjusted with them.
