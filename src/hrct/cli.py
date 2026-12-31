@@ -29,7 +29,14 @@ from hrct.models import (
 from hrct.parse import ParseResult, parse_html
 from hrct.review import changes_to_review
 from hrct.sheet import convert_sheet, create_sheet
-from hrct.site import SiteData, SiteScore, build_site, collect, load_summaries
+from hrct.site import (
+    SiteData,
+    SiteScore,
+    build_site,
+    collect,
+    load_summaries,
+    load_transcription,
+)
 from hrct.validate_capture import CaptureCheck, validate_capture
 
 app = typer.Typer(
@@ -477,6 +484,7 @@ def site_data(
         captures,
         featured,
         summaries=load_summaries(summaries),
+        transcribed=load_transcription(summaries.with_name("transcription.yaml")),
         development=_site_score(data_dir / "eval" / "development.json"),
         final=_site_score(data_dir / FINAL_REPORT),
     )

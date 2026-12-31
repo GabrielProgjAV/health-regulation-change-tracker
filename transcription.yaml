@@ -1,0 +1,24 @@
+# Article 23 of Resolución 2275 de 2023, which the source does not have (ADR 0004).
+# Data given and checked by Gabriel against the PDF. Not read by the parser, the extractor or
+# the metrics. "repeals": each act, with a date only if the text gives an exact one.
+paragraph: >-
+  Artículo 23. Vigencia y derogatorias. La presente resolución rige a
+  partir de la fecha de su publicación, y deroga, a partir de esta fecha las
+  Resoluciones 510, 1036, 2805 y 2806 de 2022 y 1557 de 2023, y a partir del
+  30 de septiembre de 2024, las Resoluciones 4144 de 1999, 1077 y 3374 de 2000,
+  951 de 2002, 1531 y 4449 de 2014.
+pdf_url: https://www.saludcapital.gov.co/DPYS/Normatividad/Resoluciones/Res_2275-2023.pdf
+page: 15
+read_on: 2026-12-31
+repeals:
+  510 de 2022:
+  1036 de 2022:
+  2805 de 2022:
+  2806 de 2022:
+  1557 de 2023:
+  4144 de 1999: 2024-09-30
+  1077 de 2000: 2024-09-30
+  3374 de 2000: 2024-09-30
+  951 de 2002: 2024-09-30
+  1531 de 2014: 2024-09-30
+  4449 de 2014: 2024-09-30

@@ -15,7 +15,7 @@ from typing import Annotated, Self
 
 import yaml
 from jinja2 import Environment, PackageLoader, StrictUndefined
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from hrct.fetch import PROJECT_URL
 from hrct.models import (
@@ -58,9 +58,26 @@ class SiteAct(_Data):
         return act_name(self.act_id)
 
 
+class PdfSource(_Data):
+    """Where a person copied a paragraph that the source does not have (ADR 0004)."""
+
+    pdf_url: Annotated[str, StringConstraints(pattern=r"^https://\S+$")]
+    page: Annotated[int, Field(ge=1)]
+    read_on: date
+
+
+class Transcription(PdfSource):
+    paragraph: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    repeals: Annotated[
+        dict[Annotated[str, StringConstraints(pattern=r"^\d+ de \d{4}$")], date | None],
+        Field(min_length=1),
+    ]
+
+
 class Evidence(_Data):
     article: str
     text: str
+    pdf: PdfSource | None = None  # None: it comes from our capture
 
 
 class SiteChange(_Data):
@@ -93,7 +110,9 @@ class SiteData(_Data):
         complete = {act.act_id for act in self.acts if act.complete}
         if self.featured not in {act.act_id for act in self.acts}:
             raise ValueError(f"featured act {self.featured!r} is not in the site")
-        if wrong := sorted({c.source for c in self.changes} - complete):
+        if wrong := sorted(
+            {c.source for c in self.changes if any(not e.pdf for e in c.evidence)} - complete
+        ):
             raise ValueError(f"changes made by acts without a complete text: {wrong}")
         return self
 
@@ -108,6 +127,7 @@ def collect(
     captures: dict[str, tuple[list[Block], date] | None],
     featured: str,
     summaries: dict[str, str] | None = None,
+    transcribed: Iterable[SiteChange] = (),
     development: SiteScore | None = None,
     final: SiteScore | None = None,
 ) -> tuple[SiteData, list[str]]:
@@ -161,7 +181,7 @@ def collect(
     data = SiteData(
         featured=short_act_id(featured),
         acts=acts,
-        changes=changes,
+        changes=[*changes, *transcribed],
         development=development,
         final=final,
     )
@@ -174,6 +194,26 @@ def load_summaries(path: Path) -> dict[str, str]:
         return {}
     found = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     return {act_id: " ".join(text.split()) for act_id, text in found.items() if text}
+
+
+def load_transcription(path: Path) -> list[SiteChange]:
+    """Repeals of article 23 of Res. 2275 de 2023, copied by a person from the official PDF."""
+    found = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    if not any(found.values()):
+        return []
+    copied = Transcription.model_validate(found)
+    pdf = PdfSource(**copied.model_dump(include={"pdf_url", "page", "read_on"}))
+    return [
+        SiteChange(
+            source="res-2275-2023",
+            target=f"res-{act.replace(' de ', '-')}",
+            effect=Effect.DEROGA,
+            scope=Scope.WHOLE_ACT,
+            since=since,
+            evidence=[Evidence(article="23", text=copied.paragraph, pdf=pdf)],
+        )
+        for act, since in copied.repeals.items()
+    ]
 
 
 # -------------------------------------------------------------------------- build

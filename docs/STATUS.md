@@ -51,7 +51,7 @@ M0 (Day 1 scaffolding) is complete.
 |---|---|
 | #7 Close the corpus list, #8 Verify URLs by hand | 14 of 12-15 acts in `corpus.yaml` (4 are test acts), all with a URL verified by Gabriel |
 | #3 Inspect real pages | 10 pages captured on 2026-12-24 (3 + 9 GET, each run with robots.txt). All inspected. With the current rules: 9 VALID, 1 INCOMPLETE (2275, a real gap). `data/manifest.jsonl` not committed yet, by decision |
-| Static site (#17) | Code merged (PR #49) and summaries by Gabriel (PR #51). `data/site.json` (PR #54): 14 acts and 23 changes, all reviewed by Gabriel in the two sheets. Not published |
+| Static site (#17) | Code merged (PR #49) and summaries by Gabriel (PR #51). `data/site.json` (PR #54): 14 acts and 34 changes: 23 reviewed by Gabriel in the two sheets and 11 taken from the PDF of 2275 de 2023. Not published |
 | Publication (#18) | Pages turned on by Gabriel. The workflow has never been run |
 | #4 Long acts split in parts | Not seen yet |
 
@@ -59,7 +59,7 @@ M0 (Day 1 scaffolding) is complete.
 
 | Milestone | Issues |
 |---|---|
-| M2 Gold annotations | #10 Loader of the gold files · #11 Annotate by hand · Manual transcription of articles missing in the source (ADR 0004, no issue yet) |
+| M2 Gold annotations | #10 Loader of the gold files · #11 Annotate by hand |
 | M5 Static site & demo | #17 Static site · #18 Demo without API key |
 | M6 Portfolio polish | #19 Portfolio polish |
 | M4 LLM extractor & comparison | #15 LLM-assisted extractor · #16 Compare extractors |
@@ -74,7 +74,9 @@ M0 (Day 1 scaffolding) is complete.
 - **Text given by another act** (ADR 0002): marked and not extracted. Notes only mark, they never create
   changes. Changes written in marked text go to a review list, credited to no act.
 - **Acts published incomplete** (ADR 0004): no changes extracted from them, "cobertura insuficiente";
-  changes that complete acts make to them are still shown. Manual transcription later, in M2.
+  changes that complete acts make to them are still shown. Article 23 of 2275 de 2023
+  is taken by hand from the PDF (`transcription.yaml`): 11 repeals, only for the site. The extractor and the
+  metrics do not read it.
 - **Labels** (ADR 0001, 0004): two separate facts per act, changes received and coverage. The model
   changes in M3.
 - **Text quoted for another act** (ADR 0005): kept and marked, never read as the act's own.
@@ -103,7 +105,8 @@ M0 (Day 1 scaffolding) is complete.
 - **Test set** (#12): the current 10 acts are for development. 2 or 3 new ones only for measuring: their
   content is not shown and no extractor is adjusted with them.
 - **Change of a test act, decided before measuring** (#12, 2026-12-31): 2806 de 2022 was replaced by 1036
-  de 2022. Reason: the source omits article 2 of 2806, so it cannot be read completely and does not count.
+  de 2022. Reason: our rule marks 2806 as incomplete, because its numbering jumps from article 1 to 3, so it
+  does not count. At that moment we thought that the source omitted article 2; it does not (see Risks).
   Gabriel chose 1036. When this was decided, `--final` had not been run, the extractor had not run on any
   test act, the test sheet was empty and the rules were already frozen at `c915798`.
 - **Note boxes filled by JavaScript** (`.js` files): not downloaded for now.
@@ -112,20 +115,20 @@ M0 (Day 1 scaffolding) is complete.
 
 ## Decisions pending (need Gabriel)
 
-1. **Can hand-transcribed text of missing articles be committed to the repo?** (ADR 0004, M2)
-2. **Corpus list of 12-15 acts** (#7).
-3. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
+1. **Corpus list of 12-15 acts** (#7).
+2. **Candidate design principles** in PROJECT_CONTEXT.md (reproducibility, polite capture): adopt
    or drop.
 
 ## Risks
 
-- **The source omits articles (2806 de 2022)**: its normogram page cites its own article 2 and does not
-  have it. The numbering jumps from 1 to 3. The capture is INCOMPLETE and the act stays in the corpus with
-  "cobertura insuficiente" (ADR 0004). The parser was not changed for it.
+- **An act marked as incomplete by caution (2806 de 2022)**: its numbering jumps from article 1 to 3. Gabriel
+  checked that the PDF of the Ministry and the page of the Alcaldía de Bogotá do the same, so it is an oddity
+  of the act, not an omission of the normogram. Our rule marks it INCOMPLETE anyway. The rule is frozen and does
+  not change; the act keeps "cobertura insuficiente".
 - **The source omits articles (2275 de 2023)**: the normogram page of Res. 2275 de 2023 ends at article 21. Gabriel
   checked the official PDF: articles 22 ("seguimiento y control") and 23 ("vigencia y derogatorias")
-  exist. The capture is now INCOMPLETE. Its express repeals, if any, would be in the missing part
-  and we do not see them (ADR 0004).
+  exist. The capture is now INCOMPLETE. Its express repeals are in article 23: the site shows
+  them from the PDF, apart from our capture (ADR 0004).
 - **Omissions we cannot see**: if a page drops its last articles and no other article cites them, the
   capture stays VALID. There is only a warning, when no article deals with entry into force.
 - **Old captures keep their old status** in `data/manifest.jsonl` and in the cache. `hrct parse`
